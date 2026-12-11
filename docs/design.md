@@ -39,9 +39,9 @@ You play **Yina**, a professional restaurant gap filler. Restaurants that get sl
 - **Breads:** White, Rosemary Parm, and Gluten-Free (individually wrapped rolls, regular only). Most customers want white.
 - **Bread rack:** a real rack of pans, shuffled each shift, with no labels: you pick a loaf by its look (white: smooth pale crust with scores; rosemary parm: deeper gold with herb flecks and baked parmesan; gluten-free: short roll in a plastic sleeve). Hands just say "a loaf". Grab the wrong one and you'll make the wrong sub.
 - **Bread board & slicer are one bench screen** (they sit side by side on the line):
-  - Set the loaf down, click it to slice it open lengthwise, then drag the knife down at the Mini (5"), Regular (7.5") or Giant (15", the whole loaf) mark.
-  - The rest of the loaf stays on the board for the next sub; a heel shorter than a mini goes in the bin. The board holds 3 pieces.
-  - Slicer: rack logs from the deli case (3-log rack), load one on the carriage and drag it across the blade: one stroke = one slice onto the slicer tray, too fast tears it. Drag each slice from the tray onto the bread. Slice count depends on size.
+  - Set the loaf down, click it to slice it open lengthwise, then drag the knife down at the Mini (a quarter loaf), Regular (half) or Giant (the whole loaf) mark.
+  - The rest of the loaf stays on the board for the next sub; the board holds 3 pieces.
+  - Slicer: rack logs from the deli case (3-log rack), load one on the carriage and drag it across the blade: one stroke = one slice onto the slicer tray. A cutting pass under 0.45 s tears it: faster than the ~58 strokes/min top speed of a commercial automatic slicer. Drag each slice from the tray onto the bread. Slice count depends on size.
 - **Cold:** bread rack → bench (cut, slice, lay on meat and cheese) → toppings (ask the customer; one-tap Cali Way: onion, lettuce, tomato, vinegar, oil, spices) → wrap → register.
 - **Checking at the register:** a deal-breaker (wrong bread, wrong size, missing or extra meat or cheese) is **refused**: no sale, the sub is wasted, the customer waits for a remake and the clock keeps running. Smaller slips (skimpy slices, a missed topping or sauce) are paid for, without a tip.
 - **Hot (cheesesteaks):** grill the meat (plus onions and peppers if ordered) on a timer (burns if left) → onto cut bread → toppings like a cold sub → wrap → register / pick-up counter.

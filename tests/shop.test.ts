@@ -149,7 +149,7 @@ describe("a walk-in order", () => {
     goTo(s, "slicer");
     S.rackLog(s, 0);
     S.loadLog(s, 0);
-    expect(S.sliceStroke(s, 0.05)).toMatchObject({ ok: true, torn: true });
+    expect(S.sliceStroke(s, 0.4)).toMatchObject({ ok: true, torn: true });
     expect(s.slicer.tray).toEqual([]);
     expect(s.stats.wasted).toBe(1);
     expect(S.sliceStroke(s, 0.5).ok).toBe(true);
@@ -169,7 +169,7 @@ describe("a walk-in order", () => {
     for (const id of [...item.meats, ...item.cheeses]) expect(mistakes.some((m) => m.toLowerCase().includes(id === "roastbeef" ? "roast beef" : id))).toBe(true);
   });
 
-  it("leftover bread stays on the board for the next sub; heels too short for a mini go in the bin", () => {
+  it("leftover bread stays on the board for the next sub (giant = loaf, regular = half, mini = quarter)", () => {
     const s = openWithCustomer(3);
     goTo(s, "deli");
     S.takeOrder(s);
@@ -181,7 +181,7 @@ describe("a walk-in order", () => {
     const p = s.board[0];
     S.splitPiece(s, p.id);
     expect(S.cutPiece(s, p.id, "mini", t.id).ok).toBe(true);
-    expect(s.board).toEqual([{ ...p, inches: 10 }]);
+    expect(s.board).toEqual([{ ...p, inches: 11.25 }]);
     // the sub on the board has to move along before the next cut
     S.pickUpSub(s, "breadBoard");
     goTo(s, "toppings");
@@ -190,7 +190,7 @@ describe("a walk-in order", () => {
     goTo(s, "breadBoard");
     expect(S.cutPiece(s, p.id, "giant", t.id).ok).toBe(false);
     expect(S.cutPiece(s, p.id, "regular", t.id).ok).toBe(true);
-    expect(s.board).toEqual([]); // 2.5" heel binned
+    expect(s.board).toEqual([{ ...p, inches: 3.75 }]); // one more mini's worth stays on the board
   });
 
   it("you pick bread by its look, and the customer refuses the wrong one", () => {

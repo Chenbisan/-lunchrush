@@ -107,12 +107,16 @@ export const TUNING = {
   rateScale: 0.35,
   /** Slices needed per meat or cheese, by size. */
   slices: { mini: 3, regular: 4, giant: 6 } as Record<Size, number>,
-  /** A slicer stroke faster than this tears the slice. */
-  minStrokeSec: 0.18,
+  /**
+   * A cutting pass faster than this tears the slice. Commercial automatic slicers top out around
+   * 58 strokes a minute (about 0.5 s for the cutting half of the stroke), so pushing harder than the
+   * machine's fastest setting shreds the slice.
+   */
+  minStrokeSec: 0.45,
   /** A fresh loaf is one giant. */
   loafInches: 15,
-  /** How much bread each size takes. */
-  cutInches: { mini: 5, regular: 7.5, giant: 15 } as Record<Size, number>,
+  /** How much bread each size takes: a giant is the whole loaf, a regular half, a mini a quarter. */
+  cutInches: { mini: 3.75, regular: 7.5, giant: 15 } as Record<Size, number>,
   /** Loaves and leftovers the bread board holds at once. */
   boardPieces: 3,
   /** Slices the slicer tray holds before you must lay them on bread. */
