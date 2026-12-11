@@ -1,6 +1,6 @@
 # Lunch Rush: walkable shop design
 
-Agreed direction (Dec 2026); layout approved at rev 12. Supersedes the tap-only 0.1.0a layout. Wireframes: [floor](mockups/floor.png) (source: [floor.html](mockups/floor.html)), [slicer screen](mockups/slicer.png). These are free grey-box wireframes; no art has been generated.
+Agreed direction (Dec 2026); layout approved at rev 13. Supersedes the tap-only 0.1.0a layout. Wireframes: [floor](mockups/floor.png) (source: [floor.html](mockups/floor.html)), [slicer screen](mockups/slicer.png). These are free grey-box wireframes; no art has been generated.
 
 ## Platform and controls
 - **Desktop browser only.** No phone layout.
@@ -19,9 +19,10 @@ Agreed direction (Dec 2026); layout approved at rev 12. Supersedes the tap-only 
 - No sink; no ticket printer.
 
 ## Orders
-- **Walk-in:** a customer waits at the deli case. You walk there and talk to them (E) to take the order; the ticket joins the queue at the top of the screen.
+- **Walk-in:** customers line up at the deli case. You talk to the one in front (E) and they tell you only the **size and sandwich** (and bread); the ticket joins the queue at the top of the screen. They then **move down the line** alongside their sub as you work on it.
+- **Toppings are ordered at the topping counter:** when their sub reaches toppings, you ask them there and they tell you what they want (e.g. "Cali Way, no onion").
 - **Online:** arrive at a rate set by the level, tagged ONLINE in the queue, each with a promised pick-up time. Make it, wrap it and bag it at the bag counter, where finished online orders are held. Online customers queue at the pick-up counter; you fetch their bag from the bag counter and hand it over. Have it bagged by the pick-up time. Turnaround times to be tuned.
-- **Hand-off:** walk-in customers pay at the register (you ring them up and give a cup if they ordered a drink), then pick up their own sub at the pick-up counter and fill their own drink at the fountain.
+- **Hand-off (walk-in):** they pay at the register and get their sub there; you give a cup if they ordered a drink and they fill it at the fountain. A **tip jar** sits next to the register.
 
 ## Making a sub
 - **Cold:** bread rack (grab loaf) → bread board (cut to size) → deli case (grab log) → slicer (load log, drag the carriage: one stroke = one slice; slice count depends on size; too fast tears a slice) → toppings (drag from bins; one-tap Cali Way: onion, lettuce, tomato, vinegar, oil, spices) → wrap → register / pick-up counter.
