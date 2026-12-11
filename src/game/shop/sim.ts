@@ -24,8 +24,18 @@ export interface Sub {
 }
 
 /** Where a sub can sit on the line. */
-export type Slot = "breadBoard" | "slicer" | "toppings" | "wrap";
-export const SLOTS: Slot[] = ["breadBoard", "slicer", "toppings", "wrap"];
+/** Bread on the bread board: a fresh loaf or what's left after cutting a sub from it. */
+export interface Piece {
+  id: number;
+  bread: string;
+  inches: number;
+  /** Sliced open lengthwise yet? */
+  split: boolean;
+}
+
+/** Where a sub can sit. The bread board and the slicer are one bench: subs get their meat right on the board. */
+export type Slot = "breadBoard" | "toppings" | "wrap";
+export const SLOTS: Slot[] = ["breadBoard", "toppings", "wrap"];
 
 export interface Ticket extends Order {
   customerId: number;
@@ -66,10 +76,15 @@ export interface ShopState {
   tickets: Ticket[];
   subs: Record<number, Sub>;
   slots: Record<Slot, number | null>;
-  slicer: { rack: (string | null)[]; loaded: string | null };
+  /** Logs racked by the slicer, the one on the carriage, and cut slices waiting on the tray. */
+  slicer: { rack: (string | null)[]; loaded: string | null; tray: string[] };
+  /** Bread rack, top shelf first: which bread each tray holds. Shuffled each shift, so you go by look. */
+  breadTrays: string[];
+  /** Loaves and leftovers sitting on the bread board. */
+  board: Piece[];
   stars: number;
   cash: { sales: number; tips: number };
-  stats: { served: number; perfect: number; wrong: number; walkouts: number; wasted: number };
+  stats: { served: number; perfect: number; wrong: number; refused: number; walkouts: number; wasted: number };
   events: ShopEvent[];
   over: "closed" | "sent-home" | null;
   nextId: number;
@@ -94,6 +109,14 @@ export const TUNING = {
   slices: { mini: 3, regular: 4, giant: 6 } as Record<Size, number>,
   /** A slicer stroke faster than this tears the slice. */
   minStrokeSec: 0.18,
+  /** A fresh loaf is one giant. */
+  loafInches: 15,
+  /** How much bread each size takes. */
+  cutInches: { mini: 5, regular: 7.5, giant: 15 } as Record<Size, number>,
+  /** Loaves and leftovers the bread board holds at once. */
+  boardPieces: 3,
+  /** Slices the slicer tray holds before you must lay them on bread. */
+  trayMax: 8,
 };
 
 /** Just inside the entrance, where the aisle along the dining room starts. */
@@ -109,20 +132,28 @@ export function newShop(r: Restaurant, seed = Date.now() >>> 0): ShopState {
     arrivals.push(t);
     t += -Math.log(1 - rng()) / (arrivalRate(r, (t / TUNING.lengthSec) * r.shift.lengthSec) * TUNING.rateScale);
   }
+  const breadTrays: string[] = [];
+  for (const b of r.ingredients.filter((i) => i.kind === "bread")) for (let n = Math.max(1, Math.ceil((b.orderWeight ?? 3) / 3)); n > 0; n--) breadTrays.push(b.id);
+  for (let i = breadTrays.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [breadTrays[i], breadTrays[j]] = [breadTrays[j], breadTrays[i]];
+  }
   return {
     r,
     t: 0,
     rng,
+    breadTrays,
+    board: [],
     arrivals,
     player: { pos: { ...PLAYER_START }, facing: { x: 0, y: -1 }, held: null },
     customers: [],
     tickets: [],
     subs: {},
-    slots: { breadBoard: null, slicer: null, toppings: null, wrap: null },
-    slicer: { rack: [null, null, null], loaded: null },
+    slots: { breadBoard: null, toppings: null, wrap: null },
+    slicer: { rack: [null, null, null], loaded: null, tray: [] },
     stars: r.shift.startStars,
     cash: { sales: 0, tips: 0 },
-    stats: { served: 0, perfect: 0, wrong: 0, walkouts: 0, wasted: 0 },
+    stats: { served: 0, perfect: 0, wrong: 0, refused: 0, walkouts: 0, wasted: 0 },
     events: [],
     over: null,
     nextId: 1,
@@ -143,6 +174,11 @@ export const clock = (s: ShopState) => clockText(s.r, (s.t / TUNING.lengthSec) *
 export const ticketOf = (s: ShopState, c: Customer) => s.tickets.find((t) => t.id === c.ticketId) ?? null;
 export const customerOf = (s: ShopState, t: Ticket) => s.customers.find((c) => c.id === t.customerId)!;
 export const queue = (s: ShopState) => s.customers.filter((c) => c.phase === "queue");
+/** The customer standing at the deli case, ready to order, if any. */
+export function readyToOrder(s: ShopState): Customer | null {
+  const c = queue(s)[0];
+  return c && Math.hypot(c.pos.x - CUSTOMER_SPOTS.queue[0].x, c.pos.y - CUSTOMER_SPOTS.queue[0].y) <= 30 ? c : null;
+}
 export const slicesNeeded = (sub: Sub) => TUNING.slices[sub.size];
 
 /** Where a sub is right now: a slot, in your hands, or nowhere. */
@@ -179,6 +215,7 @@ function walkToward(c: Customer, target: Point, dt: number): boolean {
 /** Advance the shop by dt seconds. `move` is the player's input direction (each axis -1..1). */
 export function tick(s: ShopState, dt: number, move: Point = { x: 0, y: 0 }) {
   if (s.over) return;
+  const readyBefore = readyToOrder(s)?.id;
   s.t += dt;
 
   // player
@@ -235,6 +272,8 @@ export function tick(s: ShopState, dt: number, move: Point = { x: 0, y: 0 }) {
     if (c.patience <= 0) walkOut(s, c);
   }
 
+  if (readyToOrder(s)?.id !== readyBefore) s.rev++; // the deli screen shows who can order
+
   if (s.stars < s.r.shift.failStars) {
     s.over = "sent-home";
     s.rev++;
@@ -263,15 +302,20 @@ function walkOut(s: ShopState, c: Customer) {
 }
 
 const held = (s: ShopState) => s.player.held;
-const at = (s: ShopState, id: StationId) => stationAt(s.player.pos)?.id === id;
+/** Standing at a station. The bread board and the slicer count as one bench. */
+const at = (s: ShopState, id: StationId) => {
+  const here = stationAt(s.player.pos)?.id;
+  const bench = (x: StationId | undefined) => x === "breadBoard" || x === "slicer";
+  return here === id || (bench(here) && bench(id));
+};
 
 // ---- deli case ----
 
 /** Talk to the customer at the front of the deli line: they tell you the size and sandwich. */
 export function takeOrder(s: ShopState): Result {
   if (!at(s, "deli")) return no("Walk up to the deli case first.");
-  const c = queue(s)[0];
-  if (!c || Math.hypot(c.pos.x - CUSTOMER_SPOTS.queue[0].x, c.pos.y - CUSTOMER_SPOTS.queue[0].y) > 30) return no("Nobody's at the deli case yet.");
+  const c = readyToOrder(s);
+  if (!c) return no(queue(s).length ? `${queue(s)[0].name} is still walking up.` : "Nobody's at the deli case yet.");
   const o = makeOrder(s.r, s.rng, s.nextId++);
   const ticket: Ticket = { ...o, customerId: c.id, toppingsKnown: false, subId: null };
   s.tickets.push(ticket);
@@ -314,20 +358,63 @@ export function grabLoaf(s: ShopState, bread: string): Result {
   return ok;
 }
 
-/** Cut the loaf you're holding to a size for a ticket. The sub starts on the bread board. */
-export function cutBread(s: ShopState, size: Size, ticketId: number): Result {
-  if (!at(s, "breadBoard")) return no("Cut bread on the bread board.");
+/** Length of a fresh loaf of this bread, in inches. */
+export const loafLength = (s: ShopState, bread: string) => ingredient(s.r, bread).loafLength ?? TUNING.loafInches;
+
+/** Set the loaf you're carrying down on the bread board. */
+export function setLoafDown(s: ShopState): Result {
+  if (!at(s, "breadBoard")) return no("Walk over to the bread board.");
   const h = held(s);
   if (h?.kind !== "loaf") return no("Grab a loaf from the bread rack first.");
-  if (s.slots.breadBoard !== null) return no("The bread board is taken. Move that sub along first.");
+  if (s.board.length >= TUNING.boardPieces) return no("The bread board is full. Use or toss a leftover first.");
+  s.board.push({ id: s.nextId++, bread: h.bread, inches: loafLength(s, h.bread), split: false });
+  s.player.held = null;
+  s.rev++;
+  return ok;
+}
+
+/** First cut: slice a piece on the board open lengthwise. */
+export function splitPiece(s: ShopState, pieceId: number): Result {
+  if (!at(s, "breadBoard")) return no("Cut bread on the bread board.");
+  const p = s.board.find((x) => x.id === pieceId);
+  if (!p) return no("That bread isn't on the board.");
+  if (p.split) return no("It's already open. Now cut it to size.");
+  p.split = true;
+  s.rev++;
+  return ok;
+}
+
+/**
+ * Second cut: cut an opened piece to a size for a ticket. The sub starts on the bread board;
+ * what's left of the piece stays there for the next sub, unless it's too short for even a mini.
+ */
+export function cutPiece(s: ShopState, pieceId: number, size: Size, ticketId: number): Result {
+  if (!at(s, "breadBoard")) return no("Cut bread on the bread board.");
+  const p = s.board.find((x) => x.id === pieceId);
+  if (!p) return no("That bread isn't on the board.");
+  if (!p.split) return no("Slice it open lengthwise first.");
+  const need = TUNING.cutInches[size];
+  if (p.inches + 0.01 < need) return no(`Not enough bread left for a ${sizeName(size).toLowerCase()}.`);
+  if (s.slots.breadBoard !== null) return no("A sub is already on the board. Move it along first.");
   const t = s.tickets.find((x) => x.id === ticketId);
   if (!t) return no("Pick a ticket for this sub.");
   if (t.subId !== null) return no("That ticket already has a sub.");
-  const sub: Sub = { id: s.nextId++, orderId: t.id, bread: h.bread, size, slices: {}, toppings: [], sauces: [], wrapped: false };
+  const sub: Sub = { id: s.nextId++, orderId: t.id, bread: p.bread, size, slices: {}, toppings: [], sauces: [], wrapped: false };
   s.subs[sub.id] = sub;
   t.subId = sub.id;
   s.slots.breadBoard = sub.id;
-  s.player.held = null;
+  p.inches = Math.round((p.inches - need) * 100) / 100;
+  if (p.inches + 0.01 < TUNING.cutInches.mini) s.board = s.board.filter((x) => x !== p); // the heel goes in the bin
+  s.rev++;
+  return ok;
+}
+
+/** Toss a leftover piece off the bread board. */
+export function tossPiece(s: ShopState, pieceId: number): Result {
+  if (!at(s, "breadBoard")) return no("Walk over to the bread board.");
+  if (!s.board.some((x) => x.id === pieceId)) return no("That bread isn't on the board.");
+  s.board = s.board.filter((x) => x.id !== pieceId);
+  s.stats.wasted++;
   s.rev++;
   return ok;
 }
@@ -392,24 +479,42 @@ export function unrackLog(s: ShopState, i: number): Result {
   return ok;
 }
 
-/** One forward stroke of the carriage that took `seconds`. Returns what happened. */
+/** One forward stroke of the carriage that took `seconds`. The slice lands on the tray; too fast tears it. */
 export function sliceStroke(s: ShopState, seconds: number): Result & { torn?: boolean } {
   if (!at(s, "slicer")) return no("Walk over to the slicer.");
   const log = s.slicer.loaded;
   if (!log) return no("Load a log onto the carriage first.");
-  const subId = s.slots.slicer;
+  if (s.slicer.tray.length >= TUNING.trayMax) return no("The tray is full. Lay those slices on the bread first.");
   if (seconds < TUNING.minStrokeSec) {
     s.stats.wasted++;
     s.rev++;
     return { ok: true, torn: true };
   }
-  if (subId === null) {
-    s.stats.wasted++;
-    s.rev++;
-    return no("No sub under the slicer. That slice hit the counter.");
-  }
+  s.slicer.tray.push(log);
+  s.rev++;
+  return ok;
+}
+
+/** Lay a slice from the tray on the sub sitting on the bread board. */
+export function placeSlice(s: ShopState, trayIndex: number): Result {
+  if (!at(s, "breadBoard")) return no("Walk over to the bread board.");
+  const id = s.slicer.tray[trayIndex];
+  if (id === undefined) return no("No slice there.");
+  const subId = s.slots.breadBoard;
+  if (subId === null) return no("Cut the bread first, then lay slices on it.");
   const sub = s.subs[subId];
-  sub.slices[log] = (sub.slices[log] ?? 0) + 1;
+  sub.slices[id] = (sub.slices[id] ?? 0) + 1;
+  s.slicer.tray.splice(trayIndex, 1);
+  s.rev++;
+  return ok;
+}
+
+/** Scrape the slice tray into the bin. */
+export function clearTray(s: ShopState): Result {
+  if (!at(s, "slicer")) return no("Walk over to the slicer.");
+  if (!s.slicer.tray.length) return no("The tray is already empty.");
+  s.stats.wasted += s.slicer.tray.length;
+  s.slicer.tray = [];
   s.rev++;
   return ok;
 }
@@ -475,29 +580,43 @@ export function wrapSub(s: ShopState): Result {
 }
 
 /** What's wrong with a sub against its ticket. Empty means perfect. */
-export function checkSub(s: ShopState, t: Ticket, sub: Sub): string[] {
+export interface Mistake {
+  text: string;
+  /** A deal-breaker: wrong bread, wrong size, or the wrong meat or cheese. The customer refuses the sub. */
+  major: boolean;
+}
+
+/** Everything wrong with a sub, worst first. */
+export function reviewSub(s: ShopState, t: Ticket, sub: Sub): Mistake[] {
   const r = s.r;
   const item = menuItem(r, t.itemId);
   const name = (id: string) => ingredient(r, id).name.toLowerCase();
-  const out: string[] = [];
-  if (sub.bread !== t.bread) out.push(`Wrong bread (wanted ${name(t.bread)})`);
-  if (sub.size !== t.size) out.push(`Wrong size (wanted ${sizeName(t.size).toLowerCase()})`);
+  const major: string[] = [];
+  const minor: string[] = [];
+  if (sub.bread !== t.bread) major.push(`Wrong bread (wanted ${name(t.bread)})`);
+  if (sub.size !== t.size) major.push(`Wrong size (wanted ${sizeName(t.size).toLowerCase()})`);
   const need = slicesNeeded({ ...sub, size: t.size });
   for (const id of [...item.meats, ...item.cheeses]) {
     const n = sub.slices[id] ?? 0;
-    if (n === 0) out.push(`Missing ${name(id)}`);
-    else if (n < need) out.push(`Skimpy on ${name(id)} (${n}/${need})`);
+    if (n === 0) major.push(`Missing ${name(id)}`);
+    else if (n < need) minor.push(`Skimpy on ${name(id)} (${n}/${need})`);
   }
-  for (const id of Object.keys(sub.slices)) if (![...item.meats, ...item.cheeses].includes(id)) out.push(`Extra ${name(id)}`);
-  for (const id of t.toppings) if (!sub.toppings.includes(id)) out.push(`Missing ${name(id)}`);
-  for (const id of sub.toppings) if (!t.toppings.includes(id)) out.push(`Extra ${name(id)}`);
-  for (const id of t.sauces) if (!sub.sauces.includes(id)) out.push(`Missing ${name(id)}`);
-  for (const id of sub.sauces) if (!t.sauces.includes(id)) out.push(`Extra ${name(id)}`);
-  return out;
+  for (const id of Object.keys(sub.slices)) if (![...item.meats, ...item.cheeses].includes(id)) major.push(`Extra ${name(id)}`);
+  for (const id of t.toppings) if (!sub.toppings.includes(id)) minor.push(`Missing ${name(id)}`);
+  for (const id of sub.toppings) if (!t.toppings.includes(id)) minor.push(`Extra ${name(id)}`);
+  for (const id of t.sauces) if (!sub.sauces.includes(id)) minor.push(`Missing ${name(id)}`);
+  for (const id of sub.sauces) if (!t.sauces.includes(id)) minor.push(`Extra ${name(id)}`);
+  return [...major.map((text) => ({ text, major: true })), ...minor.map((text) => ({ text, major: false }))];
 }
 
-/** Ring up the customer whose wrapped sub you're holding and hand it over. */
-export function ringUp(s: ShopState): Result & { mistakes?: string[]; tip?: number } {
+export const checkSub = (s: ShopState, t: Ticket, sub: Sub): string[] => reviewSub(s, t, sub).map((m) => m.text);
+
+/**
+ * Ring up the customer whose wrapped sub you're holding and hand it over.
+ * A deal-breaker (wrong bread, size, meat or cheese) gets refused: no sale, the sub is wasted,
+ * and the customer goes back down the line to wait for a remake. Smaller slips are paid for, without a tip.
+ */
+export function ringUp(s: ShopState): Result & { mistakes?: string[]; tip?: number; refused?: boolean } {
   if (!at(s, "register")) return no("Walk over to the register.");
   const h = held(s);
   if (h?.kind !== "sub") return no("Bring their wrapped sub to the register.");
@@ -507,7 +626,20 @@ export function ringUp(s: ShopState): Result & { mistakes?: string[]; tip?: numb
   if (!t) return no("Whoever ordered this sub has left.");
   const c = customerOf(s, t);
   if (Math.hypot(c.pos.x - CUSTOMER_SPOTS.register.x, c.pos.y - CUSTOMER_SPOTS.register.y) > 140) return no(`${c.name} is still on the way to the register.`);
-  const mistakes = checkSub(s, t, sub);
+  const review = reviewSub(s, t, sub);
+  const mistakes = review.map((m) => m.text);
+  if (review.some((m) => m.major)) {
+    s.stats.refused++;
+    s.stats.wasted++;
+    addStars(s, -0.3);
+    c.say = { text: `This isn't what I ordered. ${mistakes[0]}.`, until: s.t + 4 };
+    say(s, "bad", `${c.name} refused it: "${mistakes[0]}". Make it again.`);
+    delete s.subs[sub.id];
+    t.subId = null;
+    s.player.held = null;
+    s.rev++;
+    return { ok: true, mistakes, tip: 0, refused: true };
+  }
   const price = menuItem(s.r, t.itemId).price[t.size];
   const happy = c.patience / c.patienceMax;
   const tip = mistakes.length ? 0 : Math.round(price * (0.08 + 0.17 * happy) * 100) / 100;
@@ -516,7 +648,7 @@ export function ringUp(s: ShopState): Result & { mistakes?: string[]; tip?: numb
   s.stats.served++;
   if (mistakes.length) {
     s.stats.wrong++;
-    addStars(s, -0.3);
+    addStars(s, -0.15);
     c.say = { text: `${mistakes[0]}…`, until: s.t + 3 };
     say(s, "bad", `${c.name}: "${mistakes[0]}${mistakes.length > 1 ? `, and ${mistakes.length - 1} more` : ""}"`);
   } else {
@@ -557,7 +689,7 @@ export const sizeName = (z: Size) => ({ mini: "Mini", regular: "Regular", giant:
 export function heldText(s: ShopState): string {
   const h = held(s);
   if (!h) return "empty hands";
-  if (h.kind === "loaf") return `${ingredient(s.r, h.bread).name.toLowerCase()} loaf`;
+  if (h.kind === "loaf") return "a loaf"; // you know bread by its look, not a label
   if (h.kind === "log") return `${ingredient(s.r, h.ingredient).name.toLowerCase()} log`;
   const sub = s.subs[h.subId];
   const t = s.tickets.find((x) => x.id === sub.orderId);

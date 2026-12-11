@@ -75,9 +75,9 @@ describe("building a sub", () => {
   });
 
   it("names what's wrong with a bad sub", () => {
-    const order = { id: 1, itemId: "northbeach", size: "regular" as const, bread: "wheat", toppings: ["lettuce"], sauces: ["oil"], styleLabel: null };
+    const order = { id: 1, itemId: "northbeach", size: "regular" as const, bread: "rosemary", toppings: ["lettuce"], sauces: ["oil"], styleLabel: null };
     const mistakes = E.checkSub(r, order, { bread: "white", meats: ["ham"], cheeses: ["provolone"], toppings: ["lettuce", "onion"], sauces: ["oil"] });
-    expect(mistakes).toEqual(["Wrong bread (wanted wheat)", "Missing salami", "Missing pepperoni", "Extra onion"]);
+    expect(mistakes).toEqual(["Wrong bread (wanted rosemary parm)", "Missing salami", "Missing pepperoni", "Extra onion"]);
   });
 
   it("house style adds its toppings and sauces in one tap", () => {

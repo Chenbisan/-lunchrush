@@ -11,8 +11,9 @@ export const caliMikes: Restaurant = {
   name: "Cali Mike's",
   tagline: "Subs sliced fresh, served fast. Can you survive the lunch rush?",
   ingredients: [
-    { id: "white", name: "White", kind: "bread", color: "#f3dfb3", icon: "🥖" },
-    { id: "wheat", name: "Wheat", kind: "bread", color: "#b9824a", icon: "🍞" },
+    { id: "white", name: "White", kind: "bread", color: "#f3dfb3", icon: "🥖", orderWeight: 7 },
+    { id: "rosemary", name: "Rosemary Parm", kind: "bread", color: "#d9a85e", icon: "🌿", orderWeight: 3 },
+    { id: "glutenfree", name: "Gluten-Free", kind: "bread", color: "#efe3c8", icon: "🍞", orderWeight: 1, loafLength: 7.5, onlySizes: ["regular"] },
 
     { id: "turkey", name: "Turkey", kind: "meat", color: "#f1cfae" },
     { id: "ham", name: "Ham", kind: "meat", color: "#f4a6a6" },

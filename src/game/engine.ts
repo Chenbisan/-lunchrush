@@ -119,9 +119,11 @@ export function scheduleArrivals(r: Restaurant, rng: Rng): number[] {
 
 export function makeOrder(r: Restaurant, rng: Rng, id: number): Order {
   const item = weighted(rng, r.menu.map((m) => [m, m.popularity] as const));
-  const size = weighted<Size>(rng, [["mini", 2], ["regular", 5], ["giant", 2]]);
-  const breads = r.ingredients.filter((i) => i.kind === "bread").map((i) => i.id);
-  const bread = weighted(rng, breads.map((b, i) => [b, i === 0 ? 3 : 2] as const));
+  let size = weighted<Size>(rng, [["mini", 2], ["regular", 5], ["giant", 2]]);
+  const breads = r.ingredients.filter((i) => i.kind === "bread");
+  const breadIng = weighted(rng, breads.map((b, i) => [b, b.orderWeight ?? (i === 0 ? 3 : 2)] as const));
+  const bread = breadIng.id;
+  if (breadIng.onlySizes && !breadIng.onlySizes.includes(size)) size = breadIng.onlySizes[0];
   const hs = r.houseStyle;
   const style = weighted(rng, [["house", 6], ["tweak", 3], ["custom", 2]] as const);
 

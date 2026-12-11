@@ -295,9 +295,40 @@ section > h3, .board > h3 { font-size: 19px; margin-bottom: 6px; }
 .pick.on { background: #ffe9b0; outline: 3px solid var(--orange); }
 
 .loaf-board { position: relative; height: 130px; background: #e8c99a; border: 3px solid var(--border); border-radius: 12px; cursor: crosshair; touch-action: none; user-select: none; }
-.loaf { position: absolute; left: 3%; right: 3%; top: 40px; height: 50px; border-radius: 26px; background: var(--c); border: 3px solid var(--border); }
+/* Loaves are told apart by look only. Grey-box CSS until the art pass. */
+.loaf-look { position: relative; height: 26px; border-radius: 14px; border: 2px solid var(--border); background: var(--c); }
+.loaf-look.bread-white { /* smooth pale crust, diagonal scores */
+  background:
+    repeating-linear-gradient(115deg, transparent 0 16px, rgb(255 248 228 / .9) 16px 19px, transparent 19px 34px),
+    linear-gradient(#f7e6bb, #e2b872);
+}
+.loaf-look.bread-rosemary { /* deeper gold, green herb flecks, baked-on parmesan */
+  background:
+    radial-gradient(circle, #4d7a35 1.3px, transparent 1.8px) 0 0 / 9px 7px,
+    radial-gradient(circle, #fff1c9 2.2px, transparent 2.8px) 4px 3px / 15px 11px,
+    linear-gradient(#e7b765, #c3863a);
+}
+.loaf-look.bread-glutenfree { /* short pale roll sealed in a plastic sleeve */
+  width: 62%; margin-inline: auto; border-radius: 9px;
+  background: linear-gradient(#f2e6c9, #dcc597);
+  box-shadow: 0 0 0 4px rgb(235 244 255 / .75), 0 0 0 5px #9fb1c4;
+}
+.loaf-look.bread-glutenfree::after { content: ""; position: absolute; left: 10%; top: 3px; width: 30%; height: 5px; border-radius: 3px; background: rgb(255 255 255 / .8); }
+.loaf-look.swatch { display: inline-block; width: 48px; height: 14px; vertical-align: middle; border-width: 1.5px; }
+.loaf-look.bread-glutenfree.swatch { width: 32px; }
+.loaf-look.on-board { position: absolute; left: 3%; right: 3%; top: 40px; height: 50px; border-radius: 26px; border-width: 3px; }
+.loaf-look.bread-glutenfree.on-board { left: 22%; right: 22%; width: auto; }
+.loaf-look.open::before { content: ""; position: absolute; left: 4%; right: 4%; top: 50%; height: 4px; transform: translateY(-50%); background: #fff6dc; border-top: 2px solid #7a5a3a; border-radius: 2px; }
+.loaf-board.split-step { cursor: pointer; }
+.split-guide { position: absolute; left: 5%; right: 5%; top: 65px; border-top: 3px dashed #7a5a3a; opacity: .7; pointer-events: none; }
+.on-it { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+
+.bread-rack { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; padding: 12px; background: #9aa3ae; border: 3px solid var(--border); border-radius: 10px; }
+.pan { min-height: 104px; background: #d7dbe0; border: 2px solid var(--border); border-radius: 6px; padding: 8px 10px; display: grid; gap: 6px; align-content: center; box-shadow: inset 0 -6px 0 #b8bec6; }
+.loaf-btn { all: unset; display: block; cursor: grab; border-radius: 14px; }
+.loaf-btn:hover .loaf-look, .loaf-btn:focus-visible .loaf-look { outline: 3px solid var(--orange); outline-offset: 2px; }
+.bread-rack.full-hands .loaf-btn { cursor: not-allowed; }
 .cut-mark { position: absolute; top: 18px; bottom: 18px; width: 0; border-left: 3px dashed #7a5a3a; transform: translateX(-1.5px); }
-.cut-mark:last-of-type { left: calc(100% - 10px) !important; }
 .cut-mark span { position: absolute; top: -18px; left: 4px; font: 800 12px var(--font-body); white-space: nowrap; }
 .knife { position: absolute; top: 10px; width: 6px; background: #9aa3ae; border: 2px solid var(--border); border-radius: 3px; transform: translateX(-3px); pointer-events: none; }
 
@@ -316,3 +347,21 @@ section > h3, .board > h3 { font-size: 19px; margin-bottom: 6px; }
 
 .wrap-area { position: relative; height: 150px; border: 3px solid var(--border); border-radius: 12px; background: #f6f1e7; display: grid; align-items: end; overflow: hidden; touch-action: none; user-select: none; }
 .paper { height: 70px; margin: 0 20%; background: repeating-linear-gradient(45deg, #fff 0 10px, #f0e6d4 10px 20px); border: 3px solid var(--border); border-bottom: 0; border-radius: 10px 10px 0 0; display: grid; place-items: center; font-weight: 800; cursor: grab; }
+
+/* bench: bread board + slicer */
+.station-panel.wide { width: min(1240px, 97%); }
+.bench { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
+.bench-col { display: grid; gap: 8px; min-width: 0; }
+.bench-col h3 { margin: 0; }
+.loaf-board.piece { height: 92px; }
+.loaf-board.piece .loaf-look.on-board { top: 26px; height: 40px; }
+.loaf-board.piece .split-guide { top: 46px; }
+.loaf-board .toss { position: absolute; right: 6px; bottom: 4px; }
+.sub-target { position: relative; height: 86px; background: #e8c99a; border: 3px dashed var(--border); border-radius: 12px; }
+.sub-target .loaf-look.on-board { top: 18px; height: 46px; }
+.slices-on { position: absolute; left: 6%; right: 40%; top: 26px; display: flex; flex-wrap: wrap; gap: 2px; pointer-events: none; }
+.slice-chip { display: inline-block; width: 18px; height: 18px; border-radius: 50%; background: var(--c); border: 2px solid var(--border); }
+.slice-chip.big { width: 34px; height: 34px; cursor: grab; touch-action: none; }
+.slice-chip.ghost { position: fixed; z-index: 50; pointer-events: none; transform: translate(-50%, -50%); }
+.slice-tray { min-height: 50px; display: flex; flex-wrap: wrap; gap: 6px; padding: 8px; background: #eef1f4; border: 2px solid var(--border); border-radius: 10px; }
+.bench-col > .btn { justify-self: start; }

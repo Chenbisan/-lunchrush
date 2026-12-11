@@ -111,6 +111,18 @@ export function drawShop(ctx: CanvasRenderingContext2D, s: ShopState, key = "F")
   if (s.slicer.loaded) box(ctx, { x: 522, y: 494, w: 30, h: 14 }, ingredient(s.r, s.slicer.loaded).color, INK, 1.5, 6);
   // tip jar
   box(ctx, DECOR.tipJar, "#dff3ff", INK, 2, 4);
+  // bread waiting on the board (left end) and slices on the slicer tray
+  const bb = STATIONS.find((x) => x.id === "breadBoard")!.rect;
+  s.board.forEach((p, i) => box(ctx, { x: bb.x + 6, y: bb.y + 26 + i * 11, w: 12 + p.inches * 2.6, h: 9 }, ingredient(s.r, p.bread).color, INK, 1.5, 4));
+  s.slicer.tray.slice(0, 8).forEach((id, i) => {
+    ctx.beginPath();
+    ctx.arc(540 + (i % 4) * 11, 500 + Math.floor(i / 4) * 10, 5, 0, Math.PI * 2);
+    ctx.fillStyle = ingredient(s.r, id).color;
+    ctx.fill();
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = INK;
+    ctx.stroke();
+  });
   // subs sitting on the line
   for (const slot of SLOTS) {
     const id = s.slots[slot];

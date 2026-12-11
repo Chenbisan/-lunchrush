@@ -14,6 +14,12 @@ export interface Ingredient {
   color: string;
   /** Optional emoji shown on the button. */
   icon?: string;
+  /** Breads: how often customers ask for it (default 3 for the first bread, 2 otherwise). */
+  orderWeight?: number;
+  /** Breads: length of one loaf or roll in inches (default: one giant). */
+  loafLength?: number;
+  /** Breads: the only sizes it comes in (e.g. gluten-free rolls). */
+  onlySizes?: Size[];
 }
 
 export interface MenuItem {

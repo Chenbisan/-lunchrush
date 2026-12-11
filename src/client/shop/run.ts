@@ -146,9 +146,11 @@ export function runShop(app: HTMLElement, r: Restaurant, onDone: (s: ShopState) 
   function drawPanel() {
     if (!open || dragging) return;
     const st = STATIONS.find((x) => x.id === open)!;
+    const isBench = open === "breadBoard" || open === "slicer";
     panel.hidden = false;
+    panel.classList.toggle("wide", isBench);
     panel.replaceChildren(
-      h("header", { class: "panel-head" }, h("h2", {}, st.label), h("span", { class: "muted small" }, `Hands: ${S.heldText(s)} · ${actionKey.label()} or Esc to step back`)),
+      h("header", { class: "panel-head" }, h("h2", {}, isBench ? "Bread board & slicer" : st.label), h("span", { class: "muted small" }, `Hands: ${S.heldText(s)} · ${actionKey.label()} or Esc to step back`)),
       h("div", { class: "panel-body" }, stationScreen(open, screenCtx)),
     );
   }
@@ -287,7 +289,8 @@ export function renderShopResults(app: HTMLElement, s: ShopState, again: () => v
           "table",
           { class: "stats" },
           row("Subs served", `${s.stats.served} (${s.stats.perfect} perfect)`),
-          row("Wrong orders", String(s.stats.wrong)),
+          row("Refused (remade)", String(s.stats.refused)),
+          row("Accepted with slips", String(s.stats.wrong)),
           row("Walkouts", String(s.stats.walkouts)),
           row("Wasted (torn slices, tossed food)", String(s.stats.wasted)),
           row("Sales", money(s.cash.sales)),

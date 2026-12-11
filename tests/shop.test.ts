@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { menuItem } from "../src/game/engine.ts";
+import { makeOrder, menuItem } from "../src/game/engine.ts";
 import { caliMikes } from "../src/game/restaurants/caliMikes.ts";
 import { CUSTOMER_SPOTS, PLAYER_START, moveCircle, station, stationAt, type StationId } from "../src/game/shop/layout.ts";
 import * as S from "../src/game/shop/sim.ts";
@@ -23,25 +23,48 @@ function openWithCustomer(seed = 1) {
   return s;
 }
 
+/** Fetch a loaf (or use a leftover already on the board), open it and cut it for the ticket. */
+function cutFor(s: S.ShopState, t: S.Ticket, bread: string, size: S.Ticket["size"]) {
+  let piece = s.board.find((p) => p.bread === bread && p.inches + 0.01 >= S.TUNING.cutInches[size]);
+  if (!piece) {
+    goTo(s, "breadRack");
+    expect(S.grabLoaf(s, bread).ok).toBe(true);
+    goTo(s, "breadBoard");
+    expect(S.setLoafDown(s).ok).toBe(true);
+    piece = s.board[s.board.length - 1];
+  }
+  goTo(s, "breadBoard");
+  if (!piece.split) {
+    expect(S.cutPiece(s, piece.id, size, t.id).ok).toBe(false); // open it lengthwise first
+    expect(S.splitPiece(s, piece.id).ok).toBe(true);
+  }
+  expect(S.cutPiece(s, piece.id, size, t.id).ok).toBe(true);
+}
+
 /** Make the ticket's sub correctly, start to finish, and ring it up. */
 function makeSub(s: S.ShopState, t: S.Ticket) {
   const item = menuItem(r, t.itemId);
-  goTo(s, "breadRack");
-  expect(S.grabLoaf(s, t.bread).ok).toBe(true);
-  goTo(s, "breadBoard");
-  expect(S.cutBread(s, t.size, t.id).ok).toBe(true);
-  expect(S.pickUpSub(s, "breadBoard").ok).toBe(true);
-  goTo(s, "slicer");
-  expect(S.putDownSub(s, "slicer").ok).toBe(true);
+  cutFor(s, t, t.bread, t.size);
   for (const id of [...item.meats, ...item.cheeses]) {
     goTo(s, "deli");
     expect(S.grabLog(s, id).ok).toBe(true);
     goTo(s, "slicer");
-    expect(S.rackLog(s, 0).ok).toBe(true);
-    expect(S.loadLog(s, 0).ok).toBe(true);
+    // Loading swaps the log on the carriage back into the rack, so keep the rack clear by returning logs.
+    const spot = s.slicer.rack.indexOf(null);
+    expect(S.rackLog(s, spot).ok).toBe(true);
+    expect(S.loadLog(s, spot).ok).toBe(true);
+    if (s.slicer.rack[spot]) {
+      expect(S.unrackLog(s, spot).ok).toBe(true);
+      goTo(s, "deli");
+      expect(S.returnLog(s).ok).toBe(true);
+      goTo(s, "slicer");
+    }
     for (let n = 0; n < S.TUNING.slices[t.size]; n++) expect(S.sliceStroke(s, 0.5).ok).toBe(true);
+    goTo(s, "breadBoard");
+    while (s.slicer.tray.length) expect(S.placeSlice(s, 0).ok).toBe(true);
   }
-  expect(S.pickUpSub(s, "slicer").ok).toBe(true);
+  goTo(s, "breadBoard");
+  expect(S.pickUpSub(s, "breadBoard").ok).toBe(true);
   goTo(s, "toppings");
   expect(S.putDownSub(s, "toppings").ok).toBe(true);
   const c = S.customerOf(s, t);
@@ -120,21 +143,18 @@ describe("a walk-in order", () => {
     goTo(s, "deli");
     S.takeOrder(s);
     const t = s.tickets[0];
-    goTo(s, "breadRack");
-    S.grabLoaf(s, t.bread);
-    goTo(s, "breadBoard");
-    S.cutBread(s, t.size, t.id);
-    S.pickUpSub(s, "breadBoard");
-    goTo(s, "slicer");
-    S.putDownSub(s, "slicer");
+    cutFor(s, t, t.bread, t.size);
     goTo(s, "deli");
     S.grabLog(s, "ham");
     goTo(s, "slicer");
     S.rackLog(s, 0);
     S.loadLog(s, 0);
     expect(S.sliceStroke(s, 0.05)).toMatchObject({ ok: true, torn: true });
-    expect(s.subs[t.subId!].slices.ham).toBeUndefined();
+    expect(s.slicer.tray).toEqual([]);
     expect(s.stats.wasted).toBe(1);
+    expect(S.sliceStroke(s, 0.5).ok).toBe(true);
+    expect(s.slicer.tray).toEqual(["ham"]);
+    expect(s.subs[t.subId!].slices.ham).toBeUndefined(); // not on the bread until you lay it there
   });
 
   it("names what's wrong with a sloppy sub", () => {
@@ -147,6 +167,91 @@ describe("a walk-in order", () => {
     const mistakes = S.checkSub(s, t, sub);
     expect(mistakes[0]).toMatch(/^Wrong bread/);
     for (const id of [...item.meats, ...item.cheeses]) expect(mistakes.some((m) => m.toLowerCase().includes(id === "roastbeef" ? "roast beef" : id))).toBe(true);
+  });
+
+  it("leftover bread stays on the board for the next sub; heels too short for a mini go in the bin", () => {
+    const s = openWithCustomer(3);
+    goTo(s, "deli");
+    S.takeOrder(s);
+    const t = s.tickets[0];
+    goTo(s, "breadRack");
+    S.grabLoaf(s, "white");
+    goTo(s, "breadBoard");
+    S.setLoafDown(s);
+    const p = s.board[0];
+    S.splitPiece(s, p.id);
+    expect(S.cutPiece(s, p.id, "mini", t.id).ok).toBe(true);
+    expect(s.board).toEqual([{ ...p, inches: 10 }]);
+    // the sub on the board has to move along before the next cut
+    S.pickUpSub(s, "breadBoard");
+    goTo(s, "toppings");
+    S.putDownSub(s, "toppings");
+    t.subId = null; // pretend it's a second ticket wanting a regular
+    goTo(s, "breadBoard");
+    expect(S.cutPiece(s, p.id, "giant", t.id).ok).toBe(false);
+    expect(S.cutPiece(s, p.id, "regular", t.id).ok).toBe(true);
+    expect(s.board).toEqual([]); // 2.5" heel binned
+  });
+
+  it("you pick bread by its look, and the customer refuses the wrong one", () => {
+    const s = openWithCustomer(4);
+    goTo(s, "deli");
+    S.takeOrder(s);
+    const t = s.tickets[0];
+    expect(S.heldText(s)).toBe("empty hands");
+    const wrong = s.r.ingredients.find((i) => i.kind === "bread" && i.id !== t.bread)!.id;
+    goTo(s, "breadRack");
+    S.grabLoaf(s, wrong);
+    expect(S.heldText(s)).toBe("a loaf"); // no label to save you
+    goTo(s, "breadBoard");
+    S.setLoafDown(s);
+    t.size = "regular"; // so any bread can be cut for it
+    S.splitPiece(s, s.board[0].id);
+    S.cutPiece(s, s.board[0].id, "regular", t.id);
+    S.pickUpSub(s, "breadBoard");
+    goTo(s, "wrap");
+    S.putDownSub(s, "wrap");
+    S.wrapSub(s);
+    S.pickUpSub(s, "wrap");
+    goTo(s, "register");
+    const c = S.customerOf(s, t);
+    until(s, () => Math.hypot(c.pos.x - CUSTOMER_SPOTS.register.x, c.pos.y - CUSTOMER_SPOTS.register.y) < 120);
+    const res = S.ringUp(s);
+    expect(res).toMatchObject({ ok: true, refused: true });
+    expect(s.cash.sales).toBe(0);
+    expect(s.stats.refused).toBe(1);
+    expect(s.tickets).toContain(t); // still waiting for the remake
+    expect(t.subId).toBeNull();
+    expect(s.player.held).toBeNull();
+  });
+
+  it("small slips get paid for, without a tip", () => {
+    const s = openWithCustomer(5);
+    goTo(s, "deli");
+    S.takeOrder(s);
+    const t = s.tickets[0];
+    const item = menuItem(r, t.itemId);
+    const sub: S.Sub = { id: 99, orderId: t.id, bread: t.bread, size: t.size, slices: {}, toppings: [], sauces: [], wrapped: true };
+    for (const id of [...item.meats, ...item.cheeses]) sub.slices[id] = S.TUNING.slices[t.size];
+    const review = S.reviewSub(s, t, sub);
+    expect(review.length).toBeGreaterThan(0); // toppings and sauces missing
+    expect(review.every((m) => !m.major)).toBe(true);
+  });
+
+  it("the bread rack holds every bread, shuffled per shift", () => {
+    const breads = r.ingredients.filter((i) => i.kind === "bread").map((i) => i.id).sort();
+    const a = S.newShop(r, 1).breadTrays;
+    expect([...new Set(a)].sort()).toEqual(breads);
+    const layouts = new Set([1, 2, 3, 4, 5, 6].map((seed) => S.newShop(r, seed).breadTrays.join()));
+    expect(layouts.size).toBeGreaterThan(1);
+  });
+
+  it("gluten-free only comes as a regular", () => {
+    const s = S.newShop(r, 9);
+    for (let i = 0; i < 400; i++) {
+      const o = makeOrder(r, s.rng, i);
+      if (o.bread === "glutenfree") expect(o.size).toBe("regular");
+    }
   });
 
   it("customers who wait too long walk out and cost stars", () => {
