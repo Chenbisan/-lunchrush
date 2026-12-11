@@ -1,6 +1,6 @@
 # Lunch Rush: walkable shop design
 
-Agreed direction (Dec 2026). Supersedes the tap-only 0.1.0a layout. Wireframes: [floor](mockups/floor.png) (source: [floor.html](mockups/floor.html)), [slicer screen](mockups/slicer.png). These are free grey-box wireframes; no art has been generated.
+Agreed direction (Dec 2026); layout approved at rev 11. Supersedes the tap-only 0.1.0a layout. Wireframes: [floor](mockups/floor.png) (source: [floor.html](mockups/floor.html)), [slicer screen](mockups/slicer.png). These are free grey-box wireframes; no art has been generated.
 
 ## Platform and controls
 - **Desktop browser only.** No phone layout.
@@ -15,12 +15,12 @@ Agreed direction (Dec 2026). Supersedes the tap-only 0.1.0a layout. Wireframes: 
 - **RTD bottle cooler:** top-left corner. Guests help themselves; you refill it.
 - **The line (L-shaped counter):** left to right: flap (left end, your way out to the dining side) → **deli case** (large; it's also the order spot, where you take orders and grab meat and cheese) → bread board → slicer → toppings / Cali Way → wrap → register. The counter then turns down the right side: a long **pick-up counter**, then a compact self-serve **fountain** built into the counter, running down to the back wall. The back wall is the bottom edge of the shop.
 - **Chip rack:** a thin wire rack flush against the front of the counter, in front of the toppings (as in real shops). Guests grab chips; you refill it.
-- **Back wall** (left to right): hot station (flat-top grill), back stock (chip boxes, RTD cases, cups), bread rack.
+- **Back wall** (left to right): hot station (flat-top grill), back stock (chip boxes, RTD cases, cups), bread rack, bag counter.
 - No sink; no ticket printer.
 
 ## Orders
 - **Walk-in:** a customer waits at the deli case. You walk there and talk to them (E) to take the order; the ticket joins the queue at the top of the screen.
-- **Online:** arrive at a rate set by the level, tagged ONLINE in the queue, each with a promised pick-up time. Have it on the pick-up counter by then. Turnaround times to be tuned.
+- **Online:** arrive at a rate set by the level, tagged ONLINE in the queue, each with a promised pick-up time. Make it, wrap it, bag it at the bag counter, and have it on the pick-up counter by then. Turnaround times to be tuned.
 - **Hand-off:** walk-in customers pay at the register (you ring them up and give a cup if they ordered a drink), then pick up their own sub at the pick-up counter and fill their own drink at the fountain.
 
 ## Making a sub
