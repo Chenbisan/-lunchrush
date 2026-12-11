@@ -266,3 +266,53 @@ section > h3, .board > h3 { font-size: 19px; margin-bottom: 6px; }
   .ing .dot { width: 13px; height: 13px; }
   .progress { font-size: 11px; }
 }
+
+/* ---- walkable shop (grey-box prototype) ---- */
+.shop { height: 100dvh; display: grid; grid-template-rows: auto auto minmax(0, 1fr); overflow: hidden; background: #2b2f36; }
+.shop-hud { position: static; margin: 0; }
+.shop-hud .hands { background: rgb(0 0 0 / .18); border-radius: 8px; padding: 0 10px; font-size: 15px; }
+.muted-light { color: #d5f3ef; font-weight: 600; }
+.ticket-rail { display: flex; gap: 8px; padding: 6px 10px; background: #1f6f68; overflow-x: auto; min-height: 74px; align-items: stretch; }
+.ticket-rail > .muted { color: #d5f3ef; align-self: center; }
+.ticket-card { flex: none; width: 190px; background: #fffbe0; border: 2px solid var(--border); border-radius: 8px; padding: 4px 8px; font-size: 12px; line-height: 1.3; display: grid; gap: 1px; }
+.ticket-card b { font-size: 13px; }
+.shop-stage { position: relative; display: grid; place-items: center; min-height: 0; overflow: hidden; }
+.shop-canvas { position: absolute; display: block; }
+.station-panel {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  width: min(920px, 94%); max-height: 92%; overflow: auto;
+  box-shadow: 0 8px 0 var(--border), 0 0 0 100vmax rgb(34 48 63 / .35);
+  display: grid; gap: 8px;
+}
+.station-panel[hidden] { display: none; }
+.station-panel .panel-body { display: grid; gap: 10px; }
+.station-panel h4 { margin: 4px 0 0; font-family: var(--font-display); }
+.station-panel p { margin: 0; }
+.sub-card, .tk { background: #fffbe0; border: 2px solid var(--border); border-radius: 10px; padding: 6px 10px; }
+.tk { background: none; border: 0; padding: 0; }
+.tickets-pick { display: flex; flex-wrap: wrap; gap: 6px; }
+.pick { text-align: left; border: 2px solid var(--border); border-radius: 10px; background: #fff; padding: 6px 10px; cursor: pointer; font: inherit; }
+.pick.on { background: #ffe9b0; outline: 3px solid var(--orange); }
+
+.loaf-board { position: relative; height: 130px; background: #e8c99a; border: 3px solid var(--border); border-radius: 12px; cursor: crosshair; touch-action: none; user-select: none; }
+.loaf { position: absolute; left: 3%; right: 3%; top: 40px; height: 50px; border-radius: 26px; background: var(--c); border: 3px solid var(--border); }
+.cut-mark { position: absolute; top: 18px; bottom: 18px; width: 0; border-left: 3px dashed #7a5a3a; transform: translateX(-1.5px); }
+.cut-mark:last-of-type { left: calc(100% - 10px) !important; }
+.cut-mark span { position: absolute; top: -18px; left: 4px; font: 800 12px var(--font-body); white-space: nowrap; }
+.knife { position: absolute; top: 10px; width: 6px; background: #9aa3ae; border: 2px solid var(--border); border-radius: 3px; transform: translateX(-3px); pointer-events: none; }
+
+.rack { display: flex; gap: 8px; }
+.rack-slot { width: 150px; min-height: 64px; border: 2px solid var(--border); border-radius: 12px; padding: 6px 8px; background: color-mix(in srgb, var(--c, #fff) 55%, #fff); display: grid; gap: 4px; font: inherit; }
+.rack-slot.empty { border-style: dashed; color: var(--muted); place-items: center; background: #f4f4f4; }
+.rack-slot.can { cursor: pointer; background: #fffbe0; color: var(--text); font-weight: 800; }
+.carriage-track { position: relative; height: 110px; border: 3px solid var(--border); border-radius: 12px; background: #eef1f4; touch-action: none; user-select: none; overflow: hidden; }
+.carriage-track .blade { position: absolute; right: 8%; top: 8px; bottom: 8px; width: 60px; border-radius: 50%; background: #c7ccd4; border: 3px solid var(--border); }
+.carriage { position: absolute; top: 28px; width: 30%; height: 54px; border: 3px solid var(--border); border-radius: 26px; background: var(--c, #ddd); display: grid; place-items: center; font-weight: 800; cursor: grab; }
+.carriage:active { cursor: grabbing; }
+.carriage-track.slice { animation: flash-good .3s; }
+.carriage-track.torn, .carriage-track.miss { animation: flash-bad .3s; }
+@keyframes flash-good { 50% { background: #dff7e4; } }
+@keyframes flash-bad { 50% { background: #ffd9d6; } }
+
+.wrap-area { position: relative; height: 150px; border: 3px solid var(--border); border-radius: 12px; background: #f6f1e7; display: grid; align-items: end; overflow: hidden; touch-action: none; user-select: none; }
+.paper { height: 70px; margin: 0 20%; background: repeating-linear-gradient(45deg, #fff 0 10px, #f0e6d4 10px 20px); border: 3px solid var(--border); border-bottom: 0; border-radius: 10px 10px 0 0; display: grid; place-items: center; font-weight: 800; cursor: grab; }

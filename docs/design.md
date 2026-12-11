@@ -2,10 +2,13 @@
 
 Agreed direction (Dec 2026); layout approved at rev 13. Supersedes the tap-only 0.1.0a layout. Wireframes: [floor](mockups/floor.png) (source: [floor.html](mockups/floor.html)), [slicer screen](mockups/slicer.png). These are free grey-box wireframes; no art has been generated.
 
+## Story
+You play **Yina**, a professional restaurant gap filler. Restaurants that get slammed at lunch hire her for the rush, 11 AM to 2 PM. Each restaurant is a new gig; Cali Mike's is the first.
+
 ## Platform and controls
 - **Desktop browser only.** No phone layout.
 - **2.5D**, 3/4 top-down, camera behind the worker; customers on the far side of the counter.
-- **WASD** walks in 8 directions. **E** or a click on the station you're standing at opens its close-up screen. **Mouse** (click, drag) does the work there. **Esc** or any WASD key walks away.
+- **WASD** walks in 8 directions. The **action key** (default **F**, rebindable on the pause screen) enters and leaves the station you're standing at; a click on that station also opens it. **Mouse** (click, drag) does the work inside. **Esc** also leaves. WASD does nothing while a station is open.
 - The clock keeps running inside station screens.
 - You carry one thing at a time.
 

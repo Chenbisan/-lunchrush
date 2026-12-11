@@ -1,8 +1,8 @@
 import "./style.css";
 import { restaurants } from "../game/restaurants/index.ts";
 import type { Restaurant } from "../game/types.ts";
-import { renderResults, renderTitle } from "./ui/screens.ts";
-import { runShift } from "./ui/shift.ts";
+import { renderShopResults, runShop } from "./shop/run.ts";
+import { renderTitle } from "./ui/screens.ts";
 
 const app = document.getElementById("app")!;
 let stop: (() => void) | undefined;
@@ -14,10 +14,10 @@ function home() {
 
 function play(r: Restaurant) {
   stop?.();
-  stop = runShift(app, r, (s) => {
+  stop = runShop(app, r, (s) => {
     stop?.();
     stop = undefined;
-    renderResults(app, s, () => play(r), home);
+    renderShopResults(app, s, () => play(r), home);
   });
 }
 

@@ -13,7 +13,9 @@ Elsewhere:
 
 A cooking **management** game in the browser, in the family of PlateUp! and Ugoku Sushi Bar, built around one question: **could you survive the lunch rush working at a real restaurant?** Each restaurant is modelled on a real chain's actual workflow (stations, order of assembly, the house shortcuts regulars use, where the bottleneck is), so playing it feels like a real shift.
 
-Made for one player in particular: casual-friendly, plays on a phone, a shift is a few minutes long. Hobby project: no ads, no accounts, no monetization, near-zero running costs.
+**Story:** you play **Yina**, a professional restaurant gap filler. When a restaurant gets slammed at lunch, it hires her for the rush, 11 AM to 2 PM, to keep the line moving. Each restaurant is a new gig; the in-game clock runs 11:00 to 2:00.
+
+Made for one player in particular: casual-friendly, desktop browser (WASD + mouse), a shift is a few minutes of real time. Hobby project: no ads, no accounts, no monetization, near-zero running costs.
 
 **Status:** alpha (`0.1.xa`). One restaurant (Cali Mike's), one shift, placeholder art.
 

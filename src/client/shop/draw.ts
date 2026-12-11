@@ -1,0 +1,174 @@
+// Grey-box renderer for the shop floor. Plain shapes and labels until the art pass.
+import { ingredient } from "../../game/engine.ts";
+import { DECOR, PLAYER_RADIUS, STATIONS, WORLD, stationAt, type Rect } from "../../game/shop/layout.ts";
+import { SLOTS, ticketOf, type ShopState } from "../../game/shop/sim.ts";
+
+const INK = "#22303f";
+
+function box(ctx: CanvasRenderingContext2D, r: Rect, fill: string, stroke = INK, lw = 3, radius = 6) {
+  ctx.beginPath();
+  ctx.roundRect(r.x, r.y, r.w, r.h, radius);
+  ctx.fillStyle = fill;
+  ctx.fill();
+  if (lw) {
+    ctx.lineWidth = lw;
+    ctx.strokeStyle = stroke;
+    ctx.stroke();
+  }
+}
+
+function label(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, size = 15, color = INK, align: CanvasTextAlign = "left") {
+  ctx.font = `800 ${size}px Nunito, system-ui, sans-serif`;
+  ctx.fillStyle = color;
+  ctx.textAlign = align;
+  ctx.textBaseline = "alphabetic";
+  ctx.fillText(text, x, y);
+}
+
+function bubble(ctx: CanvasRenderingContext2D, text: string, x: number, y: number) {
+  ctx.font = "800 13px Nunito, system-ui, sans-serif";
+  const w = ctx.measureText(text).width + 16;
+  box(ctx, { x: x - w / 2, y: y - 24, w, h: 22 }, "#fff", INK, 2, 8);
+  label(ctx, text, x, y - 8, 13, INK, "center");
+}
+
+/** A small sub as seen from above: bun, layers peeking out, stripes when wrapped. */
+function miniSub(ctx: CanvasRenderingContext2D, s: ShopState, subId: number, cx: number, cy: number) {
+  const sub = s.subs[subId];
+  const w = { mini: 40, regular: 56, giant: 80 }[sub.size];
+  if (sub.wrapped) {
+    box(ctx, { x: cx - w / 2, y: cy - 9, w, h: 18 }, "#fffdf6", INK, 2, 8);
+    ctx.strokeStyle = "#d8cbb4";
+    ctx.lineWidth = 2;
+    for (let x = cx - w / 2 + 6; x < cx + w / 2; x += 8) {
+      ctx.beginPath();
+      ctx.moveTo(x, cy - 7);
+      ctx.lineTo(x - 5, cy + 7);
+      ctx.stroke();
+    }
+    return;
+  }
+  box(ctx, { x: cx - w / 2, y: cy - 9, w, h: 18 }, ingredient(s.r, sub.bread).color, INK, 2, 8);
+  const layers = [...Object.keys(sub.slices), ...sub.toppings].slice(0, 6);
+  layers.forEach((id, i) => {
+    ctx.fillStyle = ingredient(s.r, id).color;
+    ctx.fillRect(cx - w / 2 + 4, cy - 5 + i * 2, w - 8, 2);
+  });
+}
+
+export function drawShop(ctx: CanvasRenderingContext2D, s: ShopState, key = "F") {
+  // floors
+  ctx.fillStyle = "#ddd2be";
+  ctx.fillRect(0, 0, WORLD.w, WORLD.h);
+  ctx.fillStyle = "#d3c6af";
+  for (let y = WORLD.top; y < WORLD.h; y += 60) for (let x = 0; x < WORLD.w; x += 60) if (((x + y) / 60) % 2 < 1) ctx.fillRect(x, y, 30, 30);
+  box(ctx, DECOR.employeeFloor, "#b7c4cc", INK, 0, 0);
+
+  // walls
+  ctx.fillStyle = "#6d6a72";
+  ctx.fillRect(0, WORLD.top - 12, WORLD.w, 12);
+  ctx.fillRect(WORLD.w - 12, WORLD.top, 12, WORLD.h);
+  ctx.fillRect(0, WORLD.h - 12, WORLD.w, 12);
+  box(ctx, DECOR.entrance, "#7aa9c9", INK, 3, 0);
+  label(ctx, "ENTRANCE", 1560, 100, 14, INK, "right");
+
+  // dining
+  for (const t of DECOR.tables) box(ctx, t, "#c9965c");
+  box(ctx, DECOR.rtd, "#bfe3f2");
+  label(ctx, "RTD cooler", 18, 210, 14);
+  box(ctx, DECOR.chipRack, "#f2b8b0", INK, 2, 3);
+  label(ctx, "chips", DECOR.chipRack.x + 4, DECOR.chipRack.y - 4, 12);
+
+  // counter, flap, back wall
+  box(ctx, { x: 0, y: 420, w: 1312, h: 14 }, "#bfe3f2", INK, 0, 0);
+  box(ctx, { x: 130, y: 434, w: 1100, h: 86 }, "#e9e2d6", INK, 3, 0);
+  ctx.setLineDash([8, 6]);
+  box(ctx, DECOR.flap, "#b7c4cc", INK, 3, 0);
+  ctx.setLineDash([]);
+  label(ctx, "flap", 22, 482, 14);
+  box(ctx, { x: 0, y: 800, w: 1230, h: 100 }, "#8d7b68", INK, 3, 0);
+  box(ctx, DECOR.fountain, "#c7ccd4");
+  label(ctx, "fountain", 1236, 830, 12);
+
+  // stations
+  const near = stationAt(s.player.pos);
+  for (const st of STATIONS) {
+    box(ctx, st.rect, st.color, near?.id === st.id ? "#ff7a3d" : INK, near?.id === st.id ? 5 : 3);
+    label(ctx, st.label, st.rect.x + 8, st.rect.y + 20, st.rect.w < 120 ? 12 : 15);
+  }
+  // deli logs
+  const logs = s.r.ingredients.filter((i) => i.kind === "meat" || i.kind === "cheese");
+  logs.forEach((l, i) => box(ctx, { x: 146 + i * 33, y: 488, w: 28, h: 16 }, l.color, INK, 1.5, 6));
+  // slicer blade and loaded log
+  ctx.beginPath();
+  ctx.arc(566, 486, 20, 0, Math.PI * 2);
+  ctx.fillStyle = "#9aa3ae";
+  ctx.fill();
+  ctx.stroke();
+  if (s.slicer.loaded) box(ctx, { x: 522, y: 494, w: 30, h: 14 }, ingredient(s.r, s.slicer.loaded).color, INK, 1.5, 6);
+  // tip jar
+  box(ctx, DECOR.tipJar, "#dff3ff", INK, 2, 4);
+  // subs sitting on the line
+  for (const slot of SLOTS) {
+    const id = s.slots[slot];
+    if (id === null) continue;
+    const st = STATIONS.find((x) => x.id === slot)!;
+    miniSub(ctx, s, id, st.rect.x + st.rect.w / 2, st.rect.y + st.rect.h - 14);
+  }
+
+  // customers
+  for (const c of s.customers) {
+    ctx.beginPath();
+    ctx.ellipse(c.pos.x, c.pos.y + 22, 20, 6, 0, 0, Math.PI * 2);
+    ctx.fillStyle = "rgb(0 0 0 / .15)";
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(c.pos.x, c.pos.y, 22, 0, Math.PI * 2);
+    ctx.fillStyle = c.color;
+    ctx.fill();
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = INK;
+    ctx.stroke();
+    if (c.phase === "queue" || c.phase === "line") {
+      const p = Math.max(0, c.patience / c.patienceMax);
+      ctx.beginPath();
+      ctx.arc(c.pos.x, c.pos.y, 28, -Math.PI / 2, -Math.PI / 2 + p * Math.PI * 2);
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = p < 0.3 ? "#e2453c" : "#3aa65a";
+      ctx.stroke();
+    }
+    const t = ticketOf(s, c);
+    label(ctx, t ? `${c.name} #${t.id}` : c.name, c.pos.x, c.pos.y + 46, 12, INK, "center");
+    if (c.say) bubble(ctx, c.say.text, c.pos.x, c.pos.y - 32);
+  }
+
+  // player
+  const p = s.player.pos;
+  ctx.beginPath();
+  ctx.ellipse(p.x, p.y + 24, 22, 7, 0, 0, Math.PI * 2);
+  ctx.fillStyle = "rgb(0 0 0 / .2)";
+  ctx.fill();
+  box(ctx, { x: p.x - PLAYER_RADIUS, y: p.y - 18, w: PLAYER_RADIUS * 2, h: 40 }, "#ff7a3d", INK, 3, 14);
+  ctx.beginPath();
+  ctx.arc(p.x, p.y - 26, 17, 0, Math.PI * 2);
+  ctx.fillStyle = "#f1cfae";
+  ctx.fill();
+  ctx.stroke();
+  box(ctx, { x: p.x - 18, y: p.y - 46, w: 36, h: 9 }, "#17a398", INK, 2, 4);
+  // facing nub + what you're holding
+  const fx = p.x + s.player.facing.x * 30;
+  const fy = p.y + s.player.facing.y * 22;
+  const h = s.player.held;
+  if (h) {
+    const color = h.kind === "loaf" ? ingredient(s.r, h.bread).color : h.kind === "log" ? ingredient(s.r, h.ingredient).color : "#fffdf6";
+    box(ctx, { x: fx - 16, y: fy - 7, w: 32, h: 14 }, color, INK, 2, 6);
+  } else {
+    ctx.beginPath();
+    ctx.arc(fx, fy, 5, 0, Math.PI * 2);
+    ctx.fillStyle = INK;
+    ctx.fill();
+  }
+
+  // "press F" prompt
+  if (near) bubble(ctx, `${key} · ${near.label}`, near.spot.x, near.spot.y - 52);
+}
