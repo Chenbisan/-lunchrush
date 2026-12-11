@@ -177,12 +177,11 @@ function pieceRow(c: ScreenCtx, p: S.Piece): HTMLElement {
 function subOnBoard(c: ScreenCtx, subId: number): HTMLElement {
   const { s } = c;
   const sub = s.subs[subId];
-  const layers = Object.entries(sub.slices).flatMap(([id, n]) => Array.from({ length: n }, () => h("span", { class: "slice-chip", style: `--c:${ingredient(s.r, id).color}` })));
+  const layers = sub.layout.map((l, n) => h("span", { class: "slice-chip laid", style: `--c:${ingredient(s.r, l.id).color}; left:${l.at * 100}%; --tilt:${(n * 53) % 30 - 15}deg` }));
   return h(
     "div",
     { class: "sub-target" },
-    h("div", { class: `loaf-look bread-${sub.bread} on-board open`, style: `--c:${ingredient(s.r, sub.bread).color}; width:${(rowFrac(S.TUNING.cutInches[sub.size]) - ROW_PAD) * 100}%; right:auto` }),
-    h("div", { class: "slices-on" }, layers),
+    h("div", { class: `loaf-look bread-${sub.bread} on-board open`, style: `--c:${ingredient(s.r, sub.bread).color}; width:${(rowFrac(S.TUNING.cutInches[sub.size]) - ROW_PAD) * 100}%; right:auto` }, layers),
   );
 }
 
@@ -194,7 +193,7 @@ function bench(c: ScreenCtx): Child[] {
   // left: bread board
   const boardCol: Child[] = [h("h3", {}, "Bread board")];
   if (slot !== null) {
-    boardCol.push(subSummary(c, slot), subOnBoard(c, slot), h("p", { class: "muted small" }, "Drag slices from the slicer tray onto the bread. Then pick it up for toppings."));
+    boardCol.push(subSummary(c, slot), subOnBoard(c, slot), h("p", { class: "muted small" }, "Drag slices from the paper onto the bread, spread along it. Then pick it up for toppings."));
   } else {
     boardCol.push(...ticketPicker(c));
   }
@@ -222,12 +221,17 @@ function bench(c: ScreenCtx): Child[] {
         : h("div", { class: "rack-slot empty" }, "empty"),
   );
   const loaded = s.slicer.loaded;
-  const track = h("div", { class: "carriage-track" }, h("div", { class: "blade" }), h("div", { class: "carriage", style: loaded ? `--c:${ingredient(s.r, loaded).color}` : "" }, loaded ? ingredient(s.r, loaded).name : "no log"));
-  const carriage = track.querySelector<HTMLElement>(".carriage")!;
-  // Drag the carriage across the blade and back. Each pass from the far left to the far right is one slice.
+  // Seen from where you stand: the paper on the left, then the blade, then the carriage on its track.
+  // Push the carriage forward (up) past the blade, pull it back (down): the slice falls off the left of the blade onto the paper.
+  const paper = h("div", { class: "slice-paper" }, s.slicer.tray.map((_, i) => trayChip(c, i)));
+  const blade = h("div", { class: "blade" });
+  const carriage = h("div", { class: "carriage", style: loaded ? `--c:${ingredient(s.r, loaded).color}` : "" }, h("span", { class: "handle" }), loaded ? ingredient(s.r, loaded).name : "no log");
+  const track = h("div", { class: "carriage-track" }, carriage);
+  const machine = h("div", { class: "slicer-machine" }, paper, blade, track);
   let dragging = false;
-  let armedAt: number | null = null;
-  const setPos = (p: number) => (carriage.style.left = `${p * 70}%`);
+  let pushStart: number | null = null; // when the carriage left the back stop
+  let cut: number | null = null; // seconds the forward push took, once it passed the blade
+  const setPos = (p: number) => (carriage.style.bottom = `${p * 62}%`);
   setPos(0);
   carriage.addEventListener("pointerdown", (e) => {
     dragging = true;
@@ -237,16 +241,25 @@ function bench(c: ScreenCtx): Child[] {
   carriage.addEventListener("pointermove", (e) => {
     if (!dragging) return;
     const r = track.getBoundingClientRect();
-    const p = Math.max(0, Math.min(1, (e.clientX - r.left - carriage.offsetWidth / 2) / (r.width * 0.7)));
+    const usable = r.height * 0.62;
+    const p = Math.max(0, Math.min(1, (r.bottom - e.clientY - carriage.offsetHeight / 2) / usable));
     setPos(p);
-    if (p < 0.08) armedAt = performance.now();
-    else if (p > 0.92 && armedAt !== null) {
-      const secs = (performance.now() - armedAt) / 1000;
-      armedAt = null;
-      const res = S.sliceStroke(s, secs);
-      flash(track, !res.ok ? "miss" : res.torn ? "torn" : "slice");
-      if (res.ok && !res.torn) tray.append(trayChip(c, s.slicer.tray.length - 1));
-      if (!res.ok) c.act(() => res);
+    if (p < 0.08) {
+      if (cut !== null) {
+        // Back at the stop with a cut made: the slice comes off the blade.
+        const res = S.sliceStroke(s, cut);
+        cut = null;
+        if (!res.ok) c.act(() => res);
+        else if (res.torn) shred(blade);
+        else paper.append(trayChip(c, s.slicer.tray.length - 1, true));
+      }
+      pushStart = performance.now();
+    } else if (p > 0.92 && pushStart !== null && cut === null) {
+      cut = (performance.now() - pushStart) / 1000;
+      pushStart = null;
+      blade.classList.remove("cutting");
+      void blade.offsetWidth;
+      blade.classList.add("cutting");
     }
   });
   const end = () => {
@@ -256,25 +269,22 @@ function bench(c: ScreenCtx): Child[] {
   carriage.addEventListener("pointerup", end);
   carriage.addEventListener("pointercancel", end);
 
-  const tray = h("div", { class: "slice-tray" }, s.slicer.tray.map((_, i) => trayChip(c, i)));
   const slicerCol: Child[] = [
     h("h3", {}, "Slicer"),
     h("div", { class: "rack" }, rack),
-    h("h4", {}, "Drag the carriage left to right across the blade, then back. Too fast tears the slice."),
-    track,
-    h("h4", {}, `Slice tray (${s.slicer.tray.length}/${S.TUNING.trayMax}): drag each slice onto the bread`),
-    tray,
-    s.slicer.tray.length ? btn("Scrape the tray into the bin", () => c.act(() => S.clearTray(s)), "btn tiny ghost") : null,
+    h("h4", {}, "Push the carriage forward past the blade and pull it back. Each full stroke drops a slice on the paper. Push too hard and it tears."),
+    machine,
+    h("div", { class: "row" }, h("span", { class: "muted small" }, `On the paper: ${s.slicer.tray.length}/${S.TUNING.trayMax}. Drag each slice onto the bread.`), s.slicer.tray.length ? btn("Scrape it into the bin", () => c.act(() => S.clearTray(s)), "btn tiny ghost") : null),
   ];
 
   return [h("div", { class: "bench" }, h("div", { class: "bench-col" }, boardCol), h("div", { class: "bench-col" }, slicerCol))];
 }
 
 /** A slice on the tray. Drag it onto the bread on the board to lay it on. */
-function trayChip(c: ScreenCtx, i: number): HTMLElement {
+function trayChip(c: ScreenCtx, i: number, falling = false): HTMLElement {
   const { s } = c;
   const id = s.slicer.tray[i];
-  const chip = h("span", { class: "slice-chip big", style: `--c:${ingredient(s.r, id).color}`, title: ingredient(s.r, id).name });
+  const chip = h("span", { class: `slice-chip big${falling ? " falling" : ""}`, style: `--c:${ingredient(s.r, id).color}; --tilt:${(i * 37) % 24 - 12}deg` });
   chip.addEventListener("pointerdown", (e) => {
     e.preventDefault();
     c.setDragging(true);
@@ -294,7 +304,8 @@ function trayChip(c: ScreenCtx, i: number): HTMLElement {
       c.setDragging(false);
       const over = document.elementFromPoint(ev.clientX, ev.clientY)?.closest(".sub-target");
       const index = [...chip.parentElement!.children].indexOf(chip);
-      if (over) c.act(() => S.placeSlice(s, index));
+      const bread = over?.querySelector(".loaf-look")?.getBoundingClientRect();
+      if (over && bread) c.act(() => S.placeSlice(s, index, (ev.clientX - bread.left) / bread.width));
       else c.act(() => ({ ok: false, reason: s.slots.breadBoard === null ? "Cut the bread first, then lay slices on it." : "Drop the slice on the bread." }));
     };
     window.addEventListener("pointermove", move);
@@ -303,10 +314,13 @@ function trayChip(c: ScreenCtx, i: number): HTMLElement {
   return chip;
 }
 
-function flash(el: HTMLElement, cls: string) {
-  el.classList.remove("slice", "torn", "miss");
-  void el.offsetWidth;
-  el.classList.add(cls);
+/** A torn slice: shreds flick off the blade and vanish. */
+function shred(blade: HTMLElement) {
+  // Lives on <body> so a screen redraw (e.g. letting go of the carriage) doesn't cut it short.
+  const r = blade.getBoundingClientRect();
+  const bits = h("div", { class: "shreds", style: `left:${r.left}px; top:${r.top}px; width:${r.width}px; height:${r.height}px` }, h("i"), h("i"), h("i"));
+  document.body.append(bits);
+  setTimeout(() => bits.remove(), 750);
 }
 
 // ---- toppings ----

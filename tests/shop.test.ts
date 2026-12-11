@@ -163,7 +163,7 @@ describe("a walk-in order", () => {
     S.takeOrder(s);
     const t = s.tickets[0];
     const item = menuItem(r, t.itemId);
-    const sub: S.Sub = { id: 99, orderId: t.id, bread: t.bread === "white" ? "wheat" : "white", size: t.size, slices: {}, toppings: [], sauces: [], wrapped: true };
+    const sub: S.Sub = { id: 99, orderId: t.id, bread: t.bread === "white" ? "wheat" : "white", size: t.size, slices: {}, layout: [], toppings: [], sauces: [], wrapped: true };
     const mistakes = S.checkSub(s, t, sub);
     expect(mistakes[0]).toMatch(/^Wrong bread/);
     for (const id of [...item.meats, ...item.cheeses]) expect(mistakes.some((m) => m.toLowerCase().includes(id === "roastbeef" ? "roast beef" : id))).toBe(true);
@@ -225,13 +225,26 @@ describe("a walk-in order", () => {
     expect(s.player.held).toBeNull();
   });
 
+  it("slices stay where you lay them on the bread", () => {
+    const s = openWithCustomer(6);
+    goTo(s, "deli");
+    S.takeOrder(s);
+    const t = s.tickets[0];
+    cutFor(s, t, t.bread, t.size);
+    s.slicer.tray = ["turkey", "turkey", "provolone"];
+    expect(S.placeSlice(s, 0, 0.1).ok).toBe(true);
+    expect(S.placeSlice(s, 1, 1.4).ok).toBe(true); // dropped past the end: clamps to the end
+    expect(s.subs[t.subId!].layout).toEqual([{ id: "turkey", at: 0.1 }, { id: "provolone", at: 1 }]);
+    expect(s.slicer.tray).toEqual(["turkey"]);
+  });
+
   it("small slips get paid for, without a tip", () => {
     const s = openWithCustomer(5);
     goTo(s, "deli");
     S.takeOrder(s);
     const t = s.tickets[0];
     const item = menuItem(r, t.itemId);
-    const sub: S.Sub = { id: 99, orderId: t.id, bread: t.bread, size: t.size, slices: {}, toppings: [], sauces: [], wrapped: true };
+    const sub: S.Sub = { id: 99, orderId: t.id, bread: t.bread, size: t.size, slices: {}, layout: [], toppings: [], sauces: [], wrapped: true };
     for (const id of [...item.meats, ...item.cheeses]) sub.slices[id] = S.TUNING.slices[t.size];
     const review = S.reviewSub(s, t, sub);
     expect(review.length).toBeGreaterThan(0); // toppings and sauces missing

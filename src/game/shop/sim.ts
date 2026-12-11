@@ -18,6 +18,8 @@ export interface Sub {
   size: Size;
   /** Slices on the sub, by meat/cheese id. */
   slices: Record<string, number>;
+  /** Where each slice was laid, in order: `at` runs 0 (left end of the bread) to 1 (right end). For coverage scoring later. */
+  layout: { id: string; at: number }[];
   toppings: string[];
   sauces: string[];
   wrapped: boolean;
@@ -403,7 +405,7 @@ export function cutPiece(s: ShopState, pieceId: number, size: Size, ticketId: nu
   const t = s.tickets.find((x) => x.id === ticketId);
   if (!t) return no("Pick a ticket for this sub.");
   if (t.subId !== null) return no("That ticket already has a sub.");
-  const sub: Sub = { id: s.nextId++, orderId: t.id, bread: p.bread, size, slices: {}, toppings: [], sauces: [], wrapped: false };
+  const sub: Sub = { id: s.nextId++, orderId: t.id, bread: p.bread, size, slices: {}, layout: [], toppings: [], sauces: [], wrapped: false };
   s.subs[sub.id] = sub;
   t.subId = sub.id;
   s.slots.breadBoard = sub.id;
@@ -483,12 +485,15 @@ export function unrackLog(s: ShopState, i: number): Result {
   return ok;
 }
 
-/** One forward stroke of the carriage that took `seconds`. The slice lands on the tray; too fast tears it. */
+/**
+ * One full stroke of the carriage: pushed forward past the blade (taking `seconds`) and pulled back.
+ * The slice peels off the left of the blade onto the paper; a push faster than minStrokeSec tears it.
+ */
 export function sliceStroke(s: ShopState, seconds: number): Result & { torn?: boolean } {
   if (!at(s, "slicer")) return no("Walk over to the slicer.");
   const log = s.slicer.loaded;
   if (!log) return no("Load a log onto the carriage first.");
-  if (s.slicer.tray.length >= TUNING.trayMax) return no("The tray is full. Lay those slices on the bread first.");
+  if (s.slicer.tray.length >= TUNING.trayMax) return no("The paper's full. Lay those slices on the bread first.");
   if (seconds < TUNING.minStrokeSec) {
     s.stats.wasted++;
     s.rev++;
@@ -499,8 +504,8 @@ export function sliceStroke(s: ShopState, seconds: number): Result & { torn?: bo
   return ok;
 }
 
-/** Lay a slice from the tray on the sub sitting on the bread board. */
-export function placeSlice(s: ShopState, trayIndex: number): Result {
+/** Lay a slice from the paper on the sub sitting on the bread board, `along` the bread (0 left end, 1 right end). */
+export function placeSlice(s: ShopState, trayIndex: number, along = 0.5): Result {
   if (!at(s, "breadBoard")) return no("Walk over to the bread board.");
   const id = s.slicer.tray[trayIndex];
   if (id === undefined) return no("No slice there.");
@@ -508,6 +513,7 @@ export function placeSlice(s: ShopState, trayIndex: number): Result {
   if (subId === null) return no("Cut the bread first, then lay slices on it.");
   const sub = s.subs[subId];
   sub.slices[id] = (sub.slices[id] ?? 0) + 1;
+  sub.layout.push({ id, at: Math.max(0, Math.min(1, along)) });
   s.slicer.tray.splice(trayIndex, 1);
   s.rev++;
   return ok;
@@ -516,7 +522,7 @@ export function placeSlice(s: ShopState, trayIndex: number): Result {
 /** Scrape the slice tray into the bin. */
 export function clearTray(s: ShopState): Result {
   if (!at(s, "slicer")) return no("Walk over to the slicer.");
-  if (!s.slicer.tray.length) return no("The tray is already empty.");
+  if (!s.slicer.tray.length) return no("Nothing on the paper.");
   s.stats.wasted += s.slicer.tray.length;
   s.slicer.tray = [];
   s.rev++;

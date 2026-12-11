@@ -336,9 +336,6 @@ section > h3, .board > h3 { font-size: 19px; margin-bottom: 6px; }
 .rack-slot { width: 150px; min-height: 64px; border: 2px solid var(--border); border-radius: 12px; padding: 6px 8px; background: color-mix(in srgb, var(--c, #fff) 55%, #fff); display: grid; gap: 4px; font: inherit; }
 .rack-slot.empty { border-style: dashed; color: var(--muted); place-items: center; background: #f4f4f4; }
 .rack-slot.can { cursor: pointer; background: #fffbe0; color: var(--text); font-weight: 800; }
-.carriage-track { position: relative; height: 110px; border: 3px solid var(--border); border-radius: 12px; background: #eef1f4; touch-action: none; user-select: none; overflow: hidden; }
-.carriage-track .blade { position: absolute; right: 8%; top: 8px; bottom: 8px; width: 60px; border-radius: 50%; background: #c7ccd4; border: 3px solid var(--border); }
-.carriage { position: absolute; top: 28px; width: 30%; height: 54px; border: 3px solid var(--border); border-radius: 26px; background: var(--c, #ddd); display: grid; place-items: center; font-weight: 800; cursor: grab; }
 .carriage:active { cursor: grabbing; }
 .carriage-track.slice { animation: flash-good .3s; }
 .carriage-track.torn, .carriage-track.miss { animation: flash-bad .3s; }
@@ -359,9 +356,26 @@ section > h3, .board > h3 { font-size: 19px; margin-bottom: 6px; }
 .loaf-board .toss { position: absolute; right: 6px; bottom: 4px; }
 .sub-target { position: relative; height: 86px; background: #e8c99a; border: 3px dashed var(--border); border-radius: 12px; }
 .sub-target .loaf-look.on-board { top: 18px; height: 46px; }
-.slices-on { position: absolute; left: 6%; right: 40%; top: 26px; display: flex; flex-wrap: wrap; gap: 2px; pointer-events: none; }
 .slice-chip { display: inline-block; width: 18px; height: 18px; border-radius: 50%; background: var(--c); border: 2px solid var(--border); }
 .slice-chip.big { width: 34px; height: 34px; cursor: grab; touch-action: none; }
 .slice-chip.ghost { position: fixed; z-index: 50; pointer-events: none; transform: translate(-50%, -50%); }
-.slice-tray { min-height: 50px; display: flex; flex-wrap: wrap; gap: 6px; padding: 8px; background: #eef1f4; border: 2px solid var(--border); border-radius: 10px; }
 .bench-col > .btn { justify-self: start; }
+
+/* slicer, from where you stand: paper | blade | carriage track (forward = up) */
+.slicer-machine { display: grid; grid-template-columns: 1fr 120px 150px; gap: 0; align-items: stretch; height: 250px; background: #cfd5dc; border: 3px solid var(--border); border-radius: 12px; padding: 10px; touch-action: none; user-select: none; }
+.slice-paper { position: relative; background: #fbf8ef; border: 2px solid #d9cfb8; border-radius: 6px; margin-right: 8px; display: flex; flex-wrap: wrap; align-content: flex-end; gap: 0; padding: 8px 8px 8px 14px; }
+.slice-paper .slice-chip { margin: -6px 0 0 -10px; transform: rotate(var(--tilt, 0deg)); }
+.slice-paper .slice-chip.falling { animation: slice-fall .45s cubic-bezier(.3, 0, .6, 1) both; }
+@keyframes slice-fall { from { transform: translate(120px, -70px) rotate(40deg) scale(.6); opacity: .4; } to { transform: rotate(var(--tilt, 0deg)); opacity: 1; } }
+.slicer-machine .blade { align-self: center; justify-self: center; width: 110px; height: 110px; border-radius: 50%; background: radial-gradient(circle, #8d96a1 0 18%, #c7ccd4 19% 86%, #eef1f4 87%); border: 3px solid var(--border); position: relative; }
+.slicer-machine .blade.cutting { animation: blade-cut .25s ease-out; }
+@keyframes blade-cut { 50% { box-shadow: 0 0 0 6px rgb(255 255 255 / .8); } }
+.shreds { position: fixed; z-index: 50; pointer-events: none; }
+.shreds i { position: absolute; left: 10%; top: 45%; width: 12px; height: 7px; border-radius: 3px; background: #e9a7a0; animation: shred .7s ease-out forwards; }
+.shreds i:nth-child(2) { animation-delay: .05s; top: 55%; }
+.shreds i:nth-child(3) { animation-delay: .1s; top: 35%; }
+@keyframes shred { to { transform: translate(-70px, 40px) rotate(160deg); opacity: 0; } }
+.carriage-track { position: relative; border-left: 4px solid #8d96a1; border-right: 4px solid #8d96a1; background: repeating-linear-gradient(#e3e7ec 0 14px, #d7dce2 14px 16px); border-radius: 6px; }
+.carriage { position: absolute; left: 8px; right: 8px; height: 38%; border: 3px solid var(--border); border-radius: 12px; background: var(--c, #ddd); display: grid; place-items: center; font-weight: 800; font-size: 13px; cursor: grab; text-align: center; }
+.carriage .handle { position: absolute; right: -14px; top: 50%; width: 14px; height: 30px; transform: translateY(-50%); background: #3a3f46; border-radius: 0 6px 6px 0; }
+.slice-chip.laid { position: absolute; top: 50%; width: 30px; height: 30px; margin: -15px 0 0 -15px; transform: rotate(var(--tilt, 0deg)); border-width: 1.5px; opacity: .95; }
