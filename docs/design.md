@@ -13,8 +13,8 @@ Agreed direction (Dec 2026). Supersedes the tap-only 0.1.0a layout. Wireframes: 
 - **Entrance:** in the right wall, near the top. Customers walk left through the dining room to the order spot.
 - **Dining:** larger tables sit flush against the walls, evenly spaced. Top wall: 2 four-seat + 2 two-seat, turned so the chairs are on the sides. Right wall (bottom right): 1 four-seat + 1 two-seat.
 - **RTD bottle cooler:** top-left corner. Guests help themselves; you refill it.
-- **The line (L-shaped counter):** left to right: flap (left end, your way out to the dining side) → **deli case** (large; it's also the order spot, where you take orders and grab meat and cheese) → slicer → bread board → toppings / Cali Way → wrap → register. The counter then turns down the right side: a long **pick-up counter**, then a compact self-serve **fountain** built into the counter, running down to the back wall. The back wall is the bottom edge of the shop.
-- **Chip rack:** a thin wire rack flush against the front of the counter by the register (as in real shops). Guests grab chips; you refill it.
+- **The line (L-shaped counter):** left to right: flap (left end, your way out to the dining side) → **deli case** (large; it's also the order spot, where you take orders and grab meat and cheese) → bread board → slicer → toppings / Cali Way → wrap → register. The counter then turns down the right side: a long **pick-up counter**, then a compact self-serve **fountain** built into the counter, running down to the back wall. The back wall is the bottom edge of the shop.
+- **Chip rack:** a thin wire rack flush against the front of the counter, in front of the toppings (as in real shops). Guests grab chips; you refill it.
 - **Back wall** (left to right): hot station (flat-top grill), back stock (chip boxes, RTD cases, cups), bread rack.
 - No sink; no ticket printer.
 
@@ -24,7 +24,7 @@ Agreed direction (Dec 2026). Supersedes the tap-only 0.1.0a layout. Wireframes: 
 - **Hand-off:** walk-in customers pay at the register (you ring them up and give a cup if they ordered a drink), then pick up their own sub at the pick-up counter and fill their own drink at the fountain.
 
 ## Making a sub
-- **Cold:** deli case (grab log) → slicer (load log, drag the carriage: one stroke = one slice; slice count depends on size; too fast tears a slice) → bread rack (grab loaf) → bread board (cut to size) → toppings (drag from bins; one-tap Cali Way: onion, lettuce, tomato, vinegar, oil, spices) → wrap → register / pick-up counter.
+- **Cold:** bread rack (grab loaf) → bread board (cut to size) → deli case (grab log) → slicer (load log, drag the carriage: one stroke = one slice; slice count depends on size; too fast tears a slice) → toppings (drag from bins; one-tap Cali Way: onion, lettuce, tomato, vinegar, oil, spices) → wrap → register / pick-up counter.
 - **Hot (cheesesteaks):** grill the meat (plus onions and peppers if ordered) on a timer (burns if left) → onto cut bread → toppings like a cold sub → wrap → register / pick-up counter.
 - Slicer keeps a 3-log rack so you don't fetch every log every time.
 
