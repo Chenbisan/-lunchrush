@@ -14,7 +14,7 @@ Agreed direction (Dec 2026). Supersedes the tap-only 0.1.0a layout. Wireframes: 
 - **Dining:** tables sit flush against the walls, evenly spaced. Top wall: 2 four-seat + 2 two-seat, turned so the chairs are on the sides. Right wall (bottom right): 1 four-seat + 1 two-seat.
 - **RTD bottle cooler:** top-left corner. Guests help themselves; you refill it.
 - **The line (L-shaped counter):** left to right: flap (left end, your way out to the dining side) → order spot → bread board → slicer → deli fridge (right next to the slicer) → toppings / Cali Way → wrap → register. The counter then turns down the right side: **pick-up counter**, then the **fountain** built into the counter below it.
-- **Chip stand:** in front of the counter near the register. Guests grab chips; you refill it.
+- **Chip rack:** a thin wire rack flush against the front of the counter by the register (as in real shops). Guests grab chips; you refill it.
 - **Back wall** (left to right): hot station (flat-top grill), back stock (chip boxes, RTD cases, cups), bread rack.
 - No sink; no ticket printer.
 
