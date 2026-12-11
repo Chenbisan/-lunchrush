@@ -5,6 +5,14 @@ Agreed direction (Dec 2026); layout approved at rev 13. Supersedes the tap-only 
 ## Story
 You play **Yina**, a professional restaurant gap filler. Restaurants that get slammed at lunch hire her for the rush, 11 AM to 2 PM. Each restaurant is a new gig; Cali Mike's is the first.
 
+**Yina's look** (based on a real person; the owner's reference photo is kept out of this public repo):
+- Charcoal-grey scrubs, V-neck top and pants, at every restaurant. That's her thing: she shows up in scrubs, not the house uniform.
+- Dark hair with a purple tint, pulled back in a low bun with loose strands at the front.
+- Round thin-rimmed glasses, a small nose stud and earrings.
+- Chunky pale-pink sneakers, a black smartwatch and a red string bracelet.
+- Optional props: a big black tumbler and a lanyard of keychains clipped to her pocket. A canvas tote for the title screen, with no brand logos.
+- Grey-box sprite uses this palette now (`YINA` in `src/client/shop/draw.ts`). Generated art waits for an approved mockup, like all art.
+
 ## Platform and controls
 - **Desktop browser only.** No phone layout.
 - **2.5D**, 3/4 top-down, camera behind the worker; customers on the far side of the counter.

@@ -56,6 +56,9 @@ function miniSub(ctx: CanvasRenderingContext2D, s: ShopState, subId: number, cx:
   });
 }
 
+/** Grey-box palette for Yina, from the owner's reference photo (see docs/design.md). */
+const YINA = { scrubs: "#4a545c", shoes: "#f0c6d3", hair: "#2e2433", hairTint: "#8a5fb0", bun: "#4a3a56", skin: "#d9a57e", glasses: "#9a7b6a" };
+
 export function drawShop(ctx: CanvasRenderingContext2D, s: ShopState, key = "F") {
   // floors
   ctx.fillStyle = "#ddd2be";
@@ -148,13 +151,65 @@ export function drawShop(ctx: CanvasRenderingContext2D, s: ShopState, key = "F")
   ctx.ellipse(p.x, p.y + 24, 22, 7, 0, 0, Math.PI * 2);
   ctx.fillStyle = "rgb(0 0 0 / .2)";
   ctx.fill();
-  box(ctx, { x: p.x - PLAYER_RADIUS, y: p.y - 18, w: PLAYER_RADIUS * 2, h: 40 }, "#ff7a3d", INK, 3, 14);
+  // Yina (grey-box): charcoal scrubs, pink sneakers, purple-tinted hair in a low bun, round glasses
+  for (const dx of [-9, 9]) {
+    ctx.beginPath();
+    ctx.ellipse(p.x + dx, p.y + 25, 8, 5, 0, 0, Math.PI * 2);
+    ctx.fillStyle = YINA.shoes;
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = INK;
+    ctx.stroke();
+  }
+  box(ctx, { x: p.x - PLAYER_RADIUS, y: p.y - 18, w: PLAYER_RADIUS * 2, h: 40 }, YINA.scrubs, INK, 3, 14);
   ctx.beginPath();
-  ctx.arc(p.x, p.y - 26, 17, 0, Math.PI * 2);
-  ctx.fillStyle = "#f1cfae";
+  ctx.moveTo(p.x - 8, p.y - 18);
+  ctx.lineTo(p.x, p.y - 8);
+  ctx.lineTo(p.x + 8, p.y - 18);
+  ctx.strokeStyle = "rgb(255 255 255 / .35)";
+  ctx.lineWidth = 2;
+  ctx.stroke(); // V-neck
+  // head: from behind (facing the counter) you see hair and the bun; otherwise her face
+  const back = s.player.facing.y < -0.3;
+  const hx = p.x, hy = p.y - 26;
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = INK;
+  ctx.beginPath();
+  ctx.arc(hx, hy, 17, 0, Math.PI * 2);
+  ctx.fillStyle = back ? YINA.hair : YINA.skin;
   ctx.fill();
   ctx.stroke();
-  box(ctx, { x: p.x - 18, y: p.y - 46, w: 36, h: 9 }, "#17a398", INK, 2, 4);
+  if (back) {
+    ctx.beginPath();
+    ctx.arc(hx - 4, hy - 4, 11, Math.PI * 1.0, Math.PI * 1.6);
+    ctx.strokeStyle = YINA.hairTint;
+    ctx.stroke(); // purple tint
+    ctx.beginPath();
+    ctx.arc(hx, hy + 6, 7, 0, Math.PI * 2); // low bun
+    ctx.fillStyle = YINA.bun;
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = INK;
+    ctx.stroke();
+  } else {
+    ctx.beginPath();
+    ctx.arc(hx, hy - 2, 17, Math.PI * 1.08, Math.PI * 1.92);
+    ctx.closePath();
+    ctx.fillStyle = YINA.hair;
+    ctx.fill(); // hair parted over the forehead
+    ctx.beginPath();
+    ctx.arc(hx - 4, hy - 8, 9, Math.PI * 1.1, Math.PI * 1.6);
+    ctx.strokeStyle = YINA.hairTint;
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    for (const dx of [-6, 6]) {
+      ctx.beginPath();
+      ctx.arc(hx + dx, hy + 2, 4.5, 0, Math.PI * 2);
+      ctx.strokeStyle = YINA.glasses;
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+    }
+  }
   // facing nub + what you're holding
   const fx = p.x + s.player.facing.x * 30;
   const fy = p.y + s.player.facing.y * 22;
@@ -162,9 +217,9 @@ export function drawShop(ctx: CanvasRenderingContext2D, s: ShopState, key = "F")
   if (h) {
     const color = h.kind === "loaf" ? ingredient(s.r, h.bread).color : h.kind === "log" ? ingredient(s.r, h.ingredient).color : "#fffdf6";
     box(ctx, { x: fx - 16, y: fy - 7, w: 32, h: 14 }, color, INK, 2, 6);
-  } else {
+  } else if (!back) {
     ctx.beginPath();
-    ctx.arc(fx, fy, 5, 0, Math.PI * 2);
+    ctx.arc(fx, fy + (s.player.facing.y < 0 ? 0 : 6), 5, 0, Math.PI * 2);
     ctx.fillStyle = INK;
     ctx.fill();
   }
