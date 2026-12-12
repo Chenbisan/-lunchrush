@@ -5,13 +5,18 @@ Agreed direction (Dec 2026); layout approved at rev 13. Supersedes the tap-only 
 ## Story
 You play **Yina**, a professional restaurant gap filler. Restaurants that get slammed at lunch hire her for the rush, 11 AM to 2 PM. Each restaurant is a new gig; Cali Mike's is the first.
 
-**Yina's look** (based on a real person; the owner's reference photo is kept out of this public repo):
-- Charcoal-grey scrubs, V-neck top and pants, at every restaurant. That's her thing: she shows up in scrubs, not the house uniform.
+**Yina's look** (based on a real person, described in words only: her photo is never sent to image models or committed):
+- **Purple scrubs** (her favorite color), V-neck top and pants, at every restaurant. That's her thing: she shows up in scrubs, not the house uniform. Purple is her color throughout the game.
 - Dark hair with a purple tint, pulled back in a low bun with loose strands at the front.
 - Round thin-rimmed glasses, a small nose stud and earrings.
 - Chunky pale-pink sneakers, a black smartwatch and a red string bracelet.
 - Optional props: a big black tumbler and a lanyard of keychains clipped to her pocket. A canvas tote for the title screen, with no brand logos.
 - Grey-box sprite uses this palette now (`YINA` in `src/client/shop/draw.ts`). Generated art waits for an approved mockup, like all art.
+
+## Menus
+- **Title screen:** a storefront, later rotating through every restaurant's storefront as they're added (Cali Mike's now; a burrito place modelled on Chipotle is next, under our own name, once Cali Mike's is mastered). The game draws the restaurant name on the blank sign.
+- **Gig app:** Yina's phone, where she picks a shift from the restaurants available (just Cali Mike's for now). Co-op ("bring a crew" / join with a code) is reserved here, marked coming later (#12).
+- Mockups: free HTML wireframes; art style chosen from `art/style-tests/` (cartoon vs painted).
 
 ## Platform and controls
 - **Desktop browser only.** No phone layout.

@@ -57,7 +57,7 @@ function miniSub(ctx: CanvasRenderingContext2D, s: ShopState, subId: number, cx:
 }
 
 /** Grey-box palette for Yina, from the owner's reference photo (see docs/design.md). */
-const YINA = { scrubs: "#4a545c", shoes: "#f0c6d3", hair: "#2e2433", hairTint: "#8a5fb0", bun: "#4a3a56", skin: "#d9a57e", glasses: "#9a7b6a" };
+const YINA = { scrubs: "#7e57c2", shoes: "#f0c6d3", hair: "#2e2433", hairTint: "#8a5fb0", bun: "#4a3a56", skin: "#d9a57e", glasses: "#9a7b6a" };
 
 export function drawShop(ctx: CanvasRenderingContext2D, s: ShopState, key = "F") {
   // floors
