@@ -121,8 +121,8 @@ export const TUNING = {
   loafInches: 15,
   /** How much bread each size takes: a giant is the whole loaf, a regular half, a mini a quarter. */
   cutInches: { mini: 3.75, regular: 7.5, giant: 15 } as Record<Size, number>,
-  /** Loaves and leftovers the bread board holds at once. */
-  boardPieces: 3,
+  /** Loaves and leftovers the bread board holds at once (it's a big board). */
+  boardPieces: 12,
   /**
    * A log out of the deli case longer than this spoils and goes in the bin. The shift squeezes three hours into
    * seven minutes, so 60 s here is about 25 minutes on the shop clock. You're warned at logWarnSec.

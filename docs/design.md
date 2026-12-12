@@ -39,8 +39,10 @@ You play **Yina**, a professional restaurant gap filler. Restaurants that get sl
 - **Breads:** White, Rosemary Parm, and Gluten-Free (individually wrapped rolls, regular only). Most customers want white.
 - **Bread rack:** a real rack of pans, shuffled each shift, with no labels: you pick a loaf by its look (white: smooth pale crust with scores; rosemary parm: deeper gold with herb flecks and baked parmesan; gluten-free: short roll in a plastic sleeve). Hands just say "a loaf". Grab the wrong one and you'll make the wrong sub.
 - **Bread board & slicer are one bench screen** (they sit side by side on the line):
-  - Set the loaf down, click it to slice it open lengthwise, then drag the knife down at the Mini (a quarter loaf), Regular (half) or Giant (the whole loaf) mark.
-  - The rest of the loaf stays on the board for the next sub; the board holds 3 pieces.
+  - The board has a big **work area** (drawn to scale: its width is one loaf) and a **leftovers** shelf below. Set the loaf down, click it to slice it open lengthwise (the crumb inside both halves shows), then drag the knife down at the Mini (a quarter loaf), Regular (half) or Giant (the whole loaf) mark.
+  - The rest of the loaf goes to the leftovers shelf for the next sub; click a leftover to bring it back to the work area, or toss it. The board holds up to 12 pieces.
+  - The opened sub stays in the work area while you lay slices on it.
+  - Slices are the same size as the log on the carriage, whose round face sits against the blade.
   - Slicer, drawn from where you stand: paper on the left, the blade, then the carriage on its track. Rack logs from the deli case (3-log rack) and load one on the carriage. Push the carriage forward past the blade and pull it back: each full stroke drops a slice off the left of the blade onto the paper (the paper holds 8). A cutting push under 0.45 s tears the slice: faster than the ~58 strokes/min top speed of a commercial automatic slicer.
   - Drag each slice from the paper onto the bread; it stays where you drop it, so you shingle them along the bread. Positions are recorded for coverage scoring later (#11).
 - **Deli goes back in the case.** One log of each meat or cheese can be out at a time (in hands, on the slicer rack or the carriage). The HUD shows how long each has been out. At 40 s you're warned; at 60 s (about 25 minutes on the shop clock) it spoils: stars lost, it can't be sliced or put back, and you have to carry it to the **trash** on the counter next to the bag counter before you can take a fresh one.

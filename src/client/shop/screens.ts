@@ -124,68 +124,99 @@ function ticketPicker(c: ScreenCtx): Child[] {
   ];
 }
 
-/** One loaf or leftover on the board: click to split it open, then drag the knife down at a size mark. */
-function pieceRow(c: ScreenCtx, p: S.Piece): HTMLElement {
+/** Which loaf or leftover is in the work area (client-side: just what you've picked up to cut). */
+let activePiece: number | null = null;
+
+/** Bread drawn to scale in the work area: closed shows the crust; open shows the crumb inside both halves. */
+function breadEl(c: ScreenCtx, bread: string, inches: number, open: boolean, cls = ""): HTMLElement {
+  return h("div", {
+    class: `loaf-look bread-${bread} ${open ? "open-face" : "closed"} ${cls}`,
+    style: `--c:${ingredient(c.s.r, bread).color}; width:${(rowFrac(inches) - ROW_PAD) * 100}%`,
+  });
+}
+
+/** The work area: the sub you're building, or the loaf you're cutting. */
+function workArea(c: ScreenCtx): HTMLElement {
   const { s } = c;
-  const row = h(
-    "div",
-    { class: `loaf-board piece${p.split ? "" : " split-step"}` },
-    h("div", { class: `loaf-look bread-${p.bread} on-board${p.split ? " open" : ""}`, style: `--c:${ingredient(s.r, p.bread).color}; right:auto; width:${(rowFrac(p.inches) - ROW_PAD) * 100}%` }),
-    p.split
-      ? SIZES.filter((z) => S.TUNING.cutInches[z] <= p.inches + 0.01).map((z) => h("div", { class: "cut-mark", style: `left:${rowFrac(S.TUNING.cutInches[z]) * 100}%` }, h("span", {}, S.sizeName(z))))
-      : h("div", { class: "split-guide", style: `right:auto; width:${(rowFrac(p.inches) - ROW_PAD - 0.02) * 100}%` }),
-    h("div", { class: "knife", hidden: true }),
-    tapButton({ class: "btn tiny ghost toss" }, () => c.act(() => S.tossPiece(s, p.id)), "Toss"),
-  );
-  if (!p.split) {
-    row.addEventListener("pointerdown", (e) => {
-      if ((e.target as HTMLElement).closest(".toss")) return;
-      c.act(() => S.splitPiece(s, p.id));
-    });
-    return row;
+  const slot = s.slots.breadBoard;
+  if (slot !== null) {
+    // The opened sub: drop target for slices off the paper. Slices stay where you lay them.
+    const sub = s.subs[slot];
+    const bread = breadEl(c, sub.bread, S.TUNING.cutInches[sub.size], true, "sub-bread");
+    sub.layout.forEach((l, n) => bread.append(h("span", { class: "slice-chip laid", style: `--c:${ingredient(s.r, l.id).color}; left:${l.at * 100}%; top:${44 + ((n * 37) % 24) - 12}%; --tilt:${(n * 53) % 30 - 15}deg` })));
+    return h("div", { class: "work-board sub-target" }, bread);
   }
-  const knife = row.querySelector<HTMLElement>(".knife")!;
+  const p = s.board.find((x) => x.id === activePiece);
+  if (!p) return h("div", { class: "work-board empty" }, h("p", { class: "muted" }, s.board.length ? "Click a piece below to bring it here." : "Set a loaf down here to cut it."));
+  if (!p.split) {
+    const board = h("div", { class: "work-board split-step" }, breadEl(c, p.bread, p.inches, false), h("div", { class: "split-guide", style: `width:${(rowFrac(p.inches) - ROW_PAD - 0.02) * 100}%` }));
+    board.addEventListener("pointerdown", () => c.act(() => S.splitPiece(s, p.id)));
+    return board;
+  }
+  const fits = SIZES.filter((z) => S.TUNING.cutInches[z] <= p.inches + 0.01);
+  const board = h(
+    "div",
+    { class: "work-board cutting" },
+    breadEl(c, p.bread, p.inches, true),
+    fits.map((z) => h("div", { class: `cut-mark${z === "giant" ? " end" : ""}`, style: `left:${rowFrac(S.TUNING.cutInches[z]) * 100}%` }, h("span", {}, S.sizeName(z)))),
+    h("div", { class: "knife", hidden: true }),
+  );
+  // Drag the knife down through the bread at a size mark.
+  const knife = board.querySelector<HTMLElement>(".knife")!;
   let start: { x: number; y: number } | null = null;
-  row.addEventListener("pointerdown", (e) => {
-    if ((e.target as HTMLElement).closest(".toss")) return;
+  board.addEventListener("pointerdown", (e) => {
     start = { x: e.clientX, y: e.clientY };
-    row.setPointerCapture(e.pointerId);
+    board.setPointerCapture(e.pointerId);
     c.setDragging(true);
     knife.hidden = false;
-    knife.style.left = `${e.clientX - row.getBoundingClientRect().left}px`;
+    knife.style.left = `${e.clientX - board.getBoundingClientRect().left}px`;
     knife.style.height = "0px";
   });
-  row.addEventListener("pointermove", (e) => {
+  board.addEventListener("pointermove", (e) => {
     if (start) knife.style.height = `${Math.max(0, e.clientY - start.y)}px`;
   });
-  row.addEventListener("pointerup", (e) => {
+  board.addEventListener("pointerup", (e) => {
     c.setDragging(false);
     if (!start) return;
-    const r = row.getBoundingClientRect();
+    const r = board.getBoundingClientRect();
     const dy = e.clientY - start.y;
     const fx = (start.x - r.left) / r.width;
     start = null;
     knife.hidden = true;
-    if (dy < 40) return c.act(() => ({ ok: false, reason: "Drag the knife down across the bread." }));
-    const fits = SIZES.filter((z) => S.TUNING.cutInches[z] <= p.inches + 0.01);
+    if (dy < 60) return c.act(() => ({ ok: false, reason: "Drag the knife down through the bread." }));
     if (!fits.length) return;
     const size = fits.reduce((best, z) => (Math.abs(rowFrac(S.TUNING.cutInches[z]) - fx) < Math.abs(rowFrac(S.TUNING.cutInches[best]) - fx) ? z : best));
     if (chosenTicket === null) return c.act(() => ({ ok: false, reason: "No ticket to cut for. Take an order first." }));
     const id = chosenTicket;
     c.act(() => S.cutPiece(s, p.id, size, id));
   });
-  return row;
+  return board;
 }
 
-/** The opened sub on the board: the drop target for slices from the tray. */
-function subOnBoard(c: ScreenCtx, subId: number): HTMLElement {
+/** Everything else on the board, small: click one to bring it to the work area, or toss it. */
+function leftovers(c: ScreenCtx): HTMLElement | null {
   const { s } = c;
-  const sub = s.subs[subId];
-  const layers = sub.layout.map((l, n) => h("span", { class: "slice-chip laid", style: `--c:${ingredient(s.r, l.id).color}; left:${l.at * 100}%; --tilt:${(n * 53) % 30 - 15}deg` }));
+  const rest = s.board.filter((p) => p.id !== activePiece || s.slots.breadBoard !== null);
+  if (!rest.length) return null;
   return h(
     "div",
-    { class: "sub-target" },
-    h("div", { class: `loaf-look bread-${sub.bread} on-board open`, style: `--c:${ingredient(s.r, sub.bread).color}; width:${(rowFrac(S.TUNING.cutInches[sub.size]) - ROW_PAD) * 100}%; right:auto` }, layers),
+    { class: "leftovers" },
+    rest.map((p) =>
+      h(
+        "div",
+        { class: "leftover" },
+        tapButton(
+          { class: "leftover-pick", "aria-label": "Bread on the board" },
+          () => {
+            if (s.slots.breadBoard !== null) return c.act(() => ({ ok: false, reason: "Move the sub along before cutting more bread." }));
+            activePiece = p.id;
+            c.act(() => ({ ok: true }));
+          },
+          h("div", { class: `loaf-look bread-${p.bread} ${p.split ? "open-face" : "closed"} thumb`, style: `--c:${ingredient(s.r, p.bread).color}; width:${p.inches * 9}px` }),
+        ),
+        tapButton({ class: "btn tiny ghost" }, () => c.act(() => S.tossPiece(s, p.id)), "Toss"),
+      ),
+    ),
   );
 }
 
@@ -193,22 +224,31 @@ function bench(c: ScreenCtx): Child[] {
   const { s } = c;
   const slot = s.slots.breadBoard;
   const holding = s.player.held;
+  // Keep a piece in the work area: the one you picked, else the newest.
+  if (!s.board.some((p) => p.id === activePiece)) activePiece = s.board.at(-1)?.id ?? null;
+  const active = s.board.find((p) => p.id === activePiece);
 
   // left: bread board
-  const boardCol: Child[] = [h("h3", {}, "Bread board")];
-  if (slot !== null) {
-    boardCol.push(subSummary(c, slot), subOnBoard(c, slot), h("p", { class: "muted small" }, "Drag slices from the paper onto the bread, spread along it. Then pick it up for toppings."));
-  } else {
-    boardCol.push(...ticketPicker(c));
-  }
-  boardCol.push(slotControls(c, "breadBoard"));
-  if (holding?.kind === "loaf") boardCol.push(btn("Set the loaf down on the board", () => c.act(() => S.setLoafDown(s)), "btn primary"));
-  if (s.board.length) {
-    boardCol.push(h("h4", {}, slot === null ? "Click a loaf to open it lengthwise, then drag the knife down at Mini, Regular or Giant" : "Bread on the board"));
-    boardCol.push(...s.board.map((p) => pieceRow(c, p)));
-  } else if (slot === null && holding?.kind !== "loaf") {
-    boardCol.push(h("p", { class: "muted" }, "No bread on the board. Grab a loaf from the bread rack (back wall)."));
-  }
+  const steps =
+    slot !== null
+      ? "Drag slices from the paper onto the bread, spread along it. Then pick it up for toppings."
+      : !active
+        ? ""
+        : !active.split
+          ? "Click the loaf to slice it open lengthwise."
+          : "Drag the knife down through the bread at Mini (quarter), Regular (half) or Giant (whole loaf).";
+  const boardCol: Child[] = [
+    h("h3", {}, "Bread board"),
+    ...(slot !== null ? [subSummary(c, slot)] : ticketPicker(c)),
+    steps ? h("h4", {}, steps) : null,
+    workArea(c),
+    slotControls(c, "breadBoard"),
+    holding?.kind === "loaf"
+      ? btn("Set the loaf down on the board", () => c.act(() => { const res = S.setLoafDown(s); if (res.ok) activePiece = s.board.at(-1)!.id; return res; }), "btn primary")
+      : null,
+    leftovers(c),
+    !s.board.length && slot === null && holding?.kind !== "loaf" ? h("p", { class: "muted" }, "No bread on the board. Grab a loaf from the bread rack (back wall).") : null,
+  ];
 
   // right: slicer
   const holdingLog = holding?.kind === "log";
@@ -229,13 +269,20 @@ function bench(c: ScreenCtx): Child[] {
   // Push the carriage forward (up) past the blade, pull it back (down): the slice falls off the left of the blade onto the paper.
   const paper = h("div", { class: "slice-paper" }, s.slicer.tray.map((_, i) => trayChip(c, i)));
   const blade = h("div", { class: "blade" });
-  const carriage = h("div", { class: `carriage${S.isSpoiled(s, loaded) ? " spoiled" : ""}`, style: loaded ? `--c:${ingredient(s.r, loaded).color}` : "" }, h("span", { class: "handle" }), loaded ? `${ingredient(s.r, loaded).name}${S.isSpoiled(s, loaded) ? " (spoiled)" : ""}` : "no log");
+  // The log lies on the carriage with its round face against the blade; slices come off that face, same size.
+  const carriage = h(
+    "div",
+    { class: `carriage${S.isSpoiled(s, loaded) ? " spoiled" : ""}`, style: loaded ? `--c:${ingredient(s.r, loaded).color}` : "" },
+    h("span", { class: "handle" }),
+    loaded ? h("div", { class: "log" }, h("span", { class: "log-face" })) : h("span", { class: "muted small" }, "no log"),
+    loaded ? h("span", { class: "log-name" }, `${ingredient(s.r, loaded).name}${S.isSpoiled(s, loaded) ? " (spoiled)" : ""}`) : null,
+  );
   const track = h("div", { class: "carriage-track" }, carriage);
   const machine = h("div", { class: "slicer-machine" }, paper, blade, track);
   let dragging = false;
   let pushStart: number | null = null; // when the carriage left the back stop
   let cut: number | null = null; // seconds the forward push took, once it passed the blade
-  const setPos = (p: number) => (carriage.style.bottom = `${p * 62}%`);
+  const setPos = (p: number) => (carriage.style.bottom = `calc(${p} * (100% - ${carriage.offsetHeight || 120}px))`);
   setPos(0);
   carriage.addEventListener("pointerdown", (e) => {
     dragging = true;
@@ -245,7 +292,7 @@ function bench(c: ScreenCtx): Child[] {
   carriage.addEventListener("pointermove", (e) => {
     if (!dragging) return;
     const r = track.getBoundingClientRect();
-    const usable = r.height * 0.62;
+    const usable = r.height - carriage.offsetHeight;
     const p = Math.max(0, Math.min(1, (r.bottom - e.clientY - carriage.offsetHeight / 2) / usable));
     setPos(p);
     if (p < 0.08) {
@@ -289,11 +336,12 @@ function bench(c: ScreenCtx): Child[] {
 function trayChip(c: ScreenCtx, i: number, falling = false): HTMLElement {
   const { s } = c;
   const id = s.slicer.tray[i];
-  const chip = h("span", { class: `slice-chip big${falling ? " falling" : ""}`, style: `--c:${ingredient(s.r, id).color}; --tilt:${(i * 37) % 24 - 12}deg` });
+  // Slices pile up on the paper where they fall, overlapping like the real thing.
+  const chip = h("span", { class: `slice-chip on-paper${falling ? " falling" : ""}`, style: `--c:${ingredient(s.r, id).color}; --tilt:${(i * 37) % 24 - 12}deg; left:${8 + (i % 4) * 36}px; top:${10 + Math.floor(i / 4) * 84}px` });
   chip.addEventListener("pointerdown", (e) => {
     e.preventDefault();
     c.setDragging(true);
-    const ghost = h("span", { class: "slice-chip big ghost", style: `--c:${ingredient(s.r, id).color}` });
+    const ghost = h("span", { class: "slice-chip ghost", style: `--c:${ingredient(s.r, id).color}` });
     document.body.append(ghost);
     const move = (ev: PointerEvent) => {
       ghost.style.left = `${ev.clientX}px`;
@@ -309,7 +357,7 @@ function trayChip(c: ScreenCtx, i: number, falling = false): HTMLElement {
       c.setDragging(false);
       const over = document.elementFromPoint(ev.clientX, ev.clientY)?.closest(".sub-target");
       const index = [...chip.parentElement!.children].indexOf(chip);
-      const bread = over?.querySelector(".loaf-look")?.getBoundingClientRect();
+      const bread = over?.querySelector(".sub-bread")?.getBoundingClientRect();
       if (over && bread) c.act(() => S.placeSlice(s, index, (ev.clientX - bread.left) / bread.width));
       else c.act(() => ({ ok: false, reason: s.slots.breadBoard === null ? "Cut the bread first, then lay slices on it." : "Drop the slice on the bread." }));
     };

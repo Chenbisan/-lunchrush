@@ -319,7 +319,6 @@ section > h3, .board > h3 { font-size: 19px; margin-bottom: 6px; }
 .loaf-look.bread-glutenfree.swatch { width: 32px; }
 .loaf-look.on-board { position: absolute; left: 3%; right: 3%; top: 40px; height: 50px; border-radius: 26px; border-width: 3px; }
 .loaf-look.bread-glutenfree.on-board { left: 22%; right: 22%; width: auto; }
-.loaf-look.open::before { content: ""; position: absolute; left: 4%; right: 4%; top: 50%; height: 4px; transform: translateY(-50%); background: #fff6dc; border-top: 2px solid #7a5a3a; border-radius: 2px; }
 .loaf-board.split-step { cursor: pointer; }
 .split-guide { position: absolute; left: 5%; right: 5%; top: 65px; border-top: 3px dashed #7a5a3a; opacity: .7; pointer-events: none; }
 .on-it { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
@@ -355,18 +354,9 @@ section > h3, .board > h3 { font-size: 19px; margin-bottom: 6px; }
 .loaf-board.piece .loaf-look.on-board { top: 26px; height: 40px; }
 .loaf-board.piece .split-guide { top: 46px; }
 .loaf-board .toss { position: absolute; right: 6px; bottom: 4px; }
-.sub-target { position: relative; height: 86px; background: #e8c99a; border: 3px dashed var(--border); border-radius: 12px; }
-.sub-target .loaf-look.on-board { top: 18px; height: 46px; }
-.slice-chip { display: inline-block; width: 18px; height: 18px; border-radius: 50%; background: var(--c); border: 2px solid var(--border); }
-.slice-chip.big { width: 34px; height: 34px; cursor: grab; touch-action: none; }
-.slice-chip.ghost { position: fixed; z-index: 50; pointer-events: none; transform: translate(-50%, -50%); }
 .bench-col > .btn { justify-self: start; }
 
 /* slicer, from where you stand: paper | blade | carriage track (forward = up) */
-.slicer-machine { display: grid; grid-template-columns: 1fr 120px 150px; gap: 0; align-items: stretch; height: 250px; background: #cfd5dc; border: 3px solid var(--border); border-radius: 12px; padding: 10px; touch-action: none; user-select: none; }
-.slice-paper { position: relative; background: #fbf8ef; border: 2px solid #d9cfb8; border-radius: 6px; margin-right: 8px; display: flex; flex-wrap: wrap; align-content: flex-end; gap: 0; padding: 8px 8px 8px 14px; }
-.slice-paper .slice-chip { margin: -6px 0 0 -10px; transform: rotate(var(--tilt, 0deg)); }
-.slice-paper .slice-chip.falling { animation: slice-fall .45s cubic-bezier(.3, 0, .6, 1) both; }
 @keyframes slice-fall { from { transform: translate(120px, -70px) rotate(40deg) scale(.6); opacity: .4; } to { transform: rotate(var(--tilt, 0deg)); opacity: 1; } }
 .slicer-machine .blade { align-self: center; justify-self: center; width: 110px; height: 110px; border-radius: 50%; background: radial-gradient(circle, #8d96a1 0 18%, #c7ccd4 19% 86%, #eef1f4 87%); border: 3px solid var(--border); position: relative; }
 .slicer-machine .blade.cutting { animation: blade-cut .25s ease-out; }
@@ -377,13 +367,59 @@ section > h3, .board > h3 { font-size: 19px; margin-bottom: 6px; }
 .shreds i:nth-child(3) { animation-delay: .1s; top: 35%; }
 @keyframes shred { to { transform: translate(-70px, 40px) rotate(160deg); opacity: 0; } }
 .carriage-track { position: relative; border-left: 4px solid #8d96a1; border-right: 4px solid #8d96a1; background: repeating-linear-gradient(#e3e7ec 0 14px, #d7dce2 14px 16px); border-radius: 6px; }
-.carriage { position: absolute; left: 8px; right: 8px; height: 38%; border: 3px solid var(--border); border-radius: 12px; background: var(--c, #ddd); display: grid; place-items: center; font-weight: 800; font-size: 13px; cursor: grab; text-align: center; }
-.carriage .handle { position: absolute; right: -14px; top: 50%; width: 14px; height: 30px; transform: translateY(-50%); background: #3a3f46; border-radius: 0 6px 6px 0; }
-.slice-chip.laid { position: absolute; top: 50%; width: 30px; height: 30px; margin: -15px 0 0 -15px; transform: rotate(var(--tilt, 0deg)); border-width: 1.5px; opacity: .95; }
 
 /* deli logs out of the case */
 .logs-out { background: rgb(0 0 0 / .18); border-radius: 8px; padding: 0 10px; font-size: 14px; font-weight: 700; }
 .logs-out.warn { background: #ffd34d; color: var(--text); }
 .logs-out.bad { background: #ff8a7a; color: var(--text); }
 .ing.out { opacity: .55; }
-.rack-slot.spoiled, .carriage.spoiled { background: repeating-linear-gradient(45deg, #b9c48a 0 8px, #9fae6a 8px 16px) !important; }
+.rack-slot.spoiled { background: repeating-linear-gradient(45deg, #b9c48a 0 8px, #9fae6a 8px 16px) !important; }
+
+/* ---- bread board work area: bread to scale (board width = one loaf) ---- */
+:root { --slice: 92px; }
+.work-board { position: relative; height: 200px; display: flex; align-items: center; border: 3px solid var(--border); border-radius: 12px; touch-action: none; user-select: none;
+  background: repeating-linear-gradient(90deg, #e6c594 0 22px, #e1bd89 22px 24px, #e9caa0 24px 48px); }
+.work-board.empty { justify-content: center; }
+.work-board.split-step { cursor: pointer; }
+.work-board.cutting { cursor: crosshair; }
+.work-board .loaf-look { flex: none; margin-left: 3%; }
+.work-board .split-guide { left: 4%; top: 50%; }
+.work-board .cut-mark { top: 14px; bottom: 14px; }
+.loaf-look.closed { height: 58px; border-radius: 29px; }
+.loaf-look.bread-glutenfree.closed { border-radius: 16px; }
+/* Opened lengthwise: both halves laid open, crumb up, crust around the edge. */
+.loaf-look.open-face { height: 140px; border-radius: 24px; border: 7px solid var(--c); box-shadow: 0 0 0 2px var(--border), inset 0 0 0 2px rgb(0 0 0 / .08); position: relative; }
+.loaf-look.open-face::before { content: ""; position: absolute; left: 2%; right: 2%; top: 50%; height: 3px; transform: translateY(-50%); background: color-mix(in srgb, var(--c) 70%, #000); border-radius: 2px; opacity: .55; }
+.loaf-look.open-face.bread-white { background: radial-gradient(circle, #e8d8b0 1.5px, transparent 2.2px) 0 0 / 11px 9px, radial-gradient(circle, #efe2c0 1px, transparent 1.7px) 5px 4px / 13px 12px, #fbf5e2; }
+.loaf-look.open-face.bread-rosemary { background: radial-gradient(circle, #5a8640 1.3px, transparent 1.9px) 2px 1px / 14px 11px, radial-gradient(circle, #e6d3a6 1.4px, transparent 2px) 0 0 / 10px 9px, #f6ebcf; }
+.loaf-look.open-face.bread-glutenfree { background: radial-gradient(circle, #e2cf9f 1px, transparent 1.5px) 0 0 / 6px 6px, #f1e2bd; box-shadow: 0 0 0 2px var(--border); }
+.loaf-look.open-face.bread-glutenfree::after { display: none; }
+.loaf-look.thumb { height: 18px; border-radius: 9px; border-width: 1.5px; margin: 0; }
+.loaf-look.thumb.open-face { height: 30px; border-width: 3px; border-radius: 8px; }
+.loaf-look.thumb.open-face::before { height: 2px; }
+.leftovers { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: flex-end; padding: 8px; background: #f3e3c8; border: 2px dashed #b99b6e; border-radius: 10px; max-height: 150px; overflow-y: auto; }
+.leftover { display: grid; gap: 4px; justify-items: start; }
+.leftover-pick { all: unset; cursor: pointer; padding: 3px; border-radius: 10px; }
+.leftover-pick:hover, .leftover-pick:focus-visible { outline: 3px solid var(--orange); }
+
+/* ---- slices: the same size as the log they came off ---- */
+.slice-chip { display: block; width: var(--slice); height: var(--slice); border-radius: 50%; border: 2px solid var(--border);
+  background: radial-gradient(circle, color-mix(in srgb, var(--c) 72%, #fff) 0 24%, var(--c) 62%, color-mix(in srgb, var(--c) 82%, #000) 100%); }
+.slice-chip.laid { position: absolute; margin: calc(var(--slice) / -2) 0 0 calc(var(--slice) / -2); transform: rotate(var(--tilt, 0deg)); opacity: .97; pointer-events: none; }
+.slice-chip.on-paper { position: absolute; cursor: grab; touch-action: none; transform: rotate(var(--tilt, 0deg)); }
+.slice-chip.on-paper.falling { animation: slice-fall .45s cubic-bezier(.3, 0, .6, 1) both; }
+.slice-chip.ghost { position: fixed; z-index: 50; pointer-events: none; transform: translate(-50%, -50%); opacity: .9; }
+.sub-target { border-style: dashed; }
+
+/* ---- slicer: paper | blade | carriage, sized to the log ---- */
+.slicer-machine { display: grid; grid-template-columns: 1fr 120px 190px; align-items: stretch; height: 300px; background: #cfd5dc; border: 3px solid var(--border); border-radius: 12px; padding: 10px; touch-action: none; user-select: none; }
+.slice-paper { position: relative; background: #fbf8ef; border: 2px solid #d9cfb8; border-radius: 6px; margin-right: 8px; overflow: hidden; }
+.carriage { position: absolute; left: 6px; right: 6px; height: calc(var(--slice) + 28px); border: 3px solid var(--border); border-radius: 12px; background: #b9c0c8; cursor: grab; display: grid; place-items: center; }
+.carriage .handle { position: absolute; right: -14px; top: 50%; width: 14px; height: 36px; transform: translateY(-50%); background: #3a3f46; border-radius: 0 6px 6px 0; }
+.carriage .log { position: absolute; left: 6px; right: 14px; top: 8px; height: var(--slice); border-radius: calc(var(--slice) / 2) 14px 14px calc(var(--slice) / 2); border: 2px solid var(--border);
+  background: linear-gradient(color-mix(in srgb, var(--c) 80%, #fff), var(--c) 55%, color-mix(in srgb, var(--c) 80%, #000)); }
+.carriage .log-face { position: absolute; left: -2px; top: -2px; width: var(--slice); height: var(--slice); border-radius: 50%; border: 2px solid var(--border);
+  background: radial-gradient(circle, color-mix(in srgb, var(--c) 72%, #fff) 0 24%, var(--c) 62%, color-mix(in srgb, var(--c) 82%, #000) 100%); }
+.carriage .log-name { position: absolute; bottom: 2px; right: 18px; font: 800 11px var(--font-body); background: rgb(255 255 255 / .85); border-radius: 6px; padding: 0 5px; }
+.carriage.spoiled .log, .carriage.spoiled .log-face { background: repeating-linear-gradient(45deg, #b9c48a 0 8px, #9fae6a 8px 16px); }
+.cut-mark.end span { left: auto; right: 4px; }
