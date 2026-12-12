@@ -6,3 +6,5 @@
 {"at": "2026-12-12T00:42:27+00:00", "model": "gemini-nano-banana-2.1", "out": "sprites-cartoon.png", "prompt": "test-sprites-cartoon.txt", "refs": ["sheet-cartoon.png", "sheet-cartoon.png"], "est_usd": 0.04}
 {"at": "2026-12-12T00:42:46+00:00", "model": "gemini-nano-banana-2.1", "out": "interior-painted.png", "prompt": "test-interior-painted.txt", "refs": ["layout-ref.png", "sheet-painted.png"], "est_usd": 0.04}
 {"at": "2026-12-12T00:42:58+00:00", "model": "gemini-nano-banana-2.1", "out": "sprites-painted.png", "prompt": "test-sprites-painted.txt", "refs": ["sheet-painted.png", "sheet-painted.png"], "est_usd": 0.04}
+{"at": "2026-12-12T00:49:23+00:00", "model": "gemini-nano-banana-2.1", "out": "interior-painted-v2-1.png", "prompt": "interior-painted-v2.txt", "refs": ["layout-ref.png", "interior-painted.png"], "est_usd": 0.04}
+{"at": "2026-12-12T00:49:35+00:00", "model": "gemini-nano-banana-2.1", "out": "interior-painted-v2-2.png", "prompt": "interior-painted-v2.txt", "refs": ["layout-ref.png", "interior-painted.png"], "est_usd": 0.04}
