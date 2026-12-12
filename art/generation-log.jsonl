@@ -2,3 +2,7 @@
 {"at": "2026-12-12T00:38:31+00:00", "model": "gemini-nano-banana-2.1", "out": "sheet-painted.png", "prompt": "test-sheet-painted.txt", "refs": [], "est_usd": 0.04}
 {"at": "2026-12-12T00:38:44+00:00", "model": "gemini-nano-banana-2.1", "out": "storefront-cartoon.png", "prompt": "test-storefront-cartoon.txt", "refs": [], "est_usd": 0.04}
 {"at": "2026-12-12T00:38:56+00:00", "model": "gemini-nano-banana-2.1", "out": "storefront-painted.png", "prompt": "test-storefront-painted.txt", "refs": [], "est_usd": 0.04}
+{"at": "2026-12-12T00:42:15+00:00", "model": "gemini-nano-banana-2.1", "out": "interior-cartoon.png", "prompt": "test-interior-cartoon.txt", "refs": ["layout-ref.png", "sheet-cartoon.png"], "est_usd": 0.04}
+{"at": "2026-12-12T00:42:27+00:00", "model": "gemini-nano-banana-2.1", "out": "sprites-cartoon.png", "prompt": "test-sprites-cartoon.txt", "refs": ["sheet-cartoon.png", "sheet-cartoon.png"], "est_usd": 0.04}
+{"at": "2026-12-12T00:42:46+00:00", "model": "gemini-nano-banana-2.1", "out": "interior-painted.png", "prompt": "test-interior-painted.txt", "refs": ["layout-ref.png", "sheet-painted.png"], "est_usd": 0.04}
+{"at": "2026-12-12T00:42:58+00:00", "model": "gemini-nano-banana-2.1", "out": "sprites-painted.png", "prompt": "test-sprites-painted.txt", "refs": ["sheet-painted.png", "sheet-painted.png"], "est_usd": 0.04}
