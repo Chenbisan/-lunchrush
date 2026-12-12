@@ -1,6 +1,6 @@
 // The walkable shift: canvas floor, HUD with tickets, station screens over the floor.
 import { ingredient, menuItem } from "../../game/engine.ts";
-import { STATIONS, WORLD, stationAt, type StationId } from "../../game/shop/layout.ts";
+import { STATIONS, WORLD, type StationId } from "../../game/shop/layout.ts";
 import * as S from "../../game/shop/sim.ts";
 import type { ShopState } from "../../game/shop/sim.ts";
 import type { Restaurant } from "../../game/types.ts";
@@ -70,7 +70,7 @@ export function runShop(app: HTMLElement, r: Restaurant, onDone: (s: ShopState) 
 
   function enterOrLeave() {
     if (open) return closeStation();
-    const st = stationAt(s.player.pos);
+    const st = S.target(s);
     if (!st) return toast("Walk up to a station first.", "info");
     open = st.id;
     redraw();
@@ -206,7 +206,7 @@ export function runShop(app: HTMLElement, r: Restaurant, onDone: (s: ShopState) 
       if (!open) for (const k of down) if (MOVE[k]) [mx, my] = [mx + MOVE[k][0], my + MOVE[k][1]];
       S.tick(s, dt, { x: Math.sign(mx), y: Math.sign(my) });
     }
-    if (open && stationAt(s.player.pos)?.id !== open) closeStation();
+    if (open && S.target(s)?.id !== open) closeStation();
     if (s.events[s.events.length - 1] !== lastEvent) {
       const from = lastEvent ? s.events.indexOf(lastEvent) + 1 : 0;
       for (const e of s.events.slice(from)) toast(e.text, e.kind);
@@ -260,7 +260,7 @@ export function runShop(app: HTMLElement, r: Restaurant, onDone: (s: ShopState) 
     const x = ((e.clientX - rect.left) / rect.width) * WORLD.w;
     const y = ((e.clientY - rect.top) / rect.height) * WORLD.h;
     const hit = STATIONS.find((st) => x > st.rect.x && x < st.rect.x + st.rect.w && y > st.rect.y && y < st.rect.y + st.rect.h);
-    if (hit && stationAt(s.player.pos)?.id === hit.id) enterOrLeave();
+    if (hit && S.target(s)?.id === hit.id) enterOrLeave();
   });
 
   document.addEventListener("keydown", onKeyDown);

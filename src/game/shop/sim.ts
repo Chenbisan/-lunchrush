@@ -342,9 +342,11 @@ function walkOut(s: ShopState, c: Customer) {
 }
 
 const held = (s: ShopState) => s.player.held;
+/** The station Yina would use right now: in range and in front of her. */
+export const target = (s: ShopState) => stationAt(s.player.pos, s.player.facing);
 /** Standing at a station. The bread board and the slicer count as one bench. */
 const at = (s: ShopState, id: StationId) => {
-  const here = stationAt(s.player.pos)?.id;
+  const here = target(s)?.id;
   const bench = (x: StationId | undefined) => x === "breadBoard" || x === "slicer";
   return here === id || (bench(here) && bench(id));
 };

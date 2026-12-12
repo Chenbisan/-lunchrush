@@ -94,7 +94,7 @@ export function drawShop(ctx: CanvasRenderingContext2D, s: ShopState, key = "F")
   label(ctx, "fountain", 1236, 830, 12);
 
   // stations
-  const near = stationAt(s.player.pos);
+  const near = stationAt(s.player.pos, s.player.facing);
   for (const st of STATIONS) {
     box(ctx, st.rect, st.color, near?.id === st.id ? "#ff7a3d" : INK, near?.id === st.id ? 5 : 3);
     label(ctx, st.label, st.rect.x + 8, st.rect.y + 20, st.rect.w < 120 ? 12 : 15);

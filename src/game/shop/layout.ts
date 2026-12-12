@@ -25,7 +25,9 @@ export type StationId =
   | "backStock"
   | "breadRack"
   | "bag"
-  | "trash";
+  | "trash"
+  | "chips"
+  | "rtd";
 
 export interface Station {
   id: StationId;
@@ -53,6 +55,9 @@ export const STATIONS: Station[] = [
   { id: "breadRack", label: "Bread rack", rect: { x: 590, y: 820, w: 230, h: 80 }, spot: { x: 705, y: 772 }, color: "#d9a35f" },
   { id: "bag", label: "Bag counter", rect: { x: 840, y: 820, w: 220, h: 80 }, spot: { x: 950, y: 772 }, color: "#f3ead8" },
   { id: "trash", label: "Trash", rect: { x: 1076, y: 828, w: 62, h: 72 }, spot: { x: 1107, y: 772 }, color: "#a3acb6" },
+  // Guest side: you walk out through the flap to refill these.
+  { id: "chips", label: "Chip rack", rect: { x: 660, y: 400, w: 232, h: 20 }, spot: { x: 776, y: 362 }, color: "#f0b44c" },
+  { id: "rtd", label: "Drinks cooler", rect: { x: 10, y: 74, w: 140, h: 150 }, spot: { x: 80, y: 262 }, color: "#bfe3f3" },
 ];
 
 export const station = (id: StationId) => STATIONS.find((s) => s.id === id)!;
@@ -124,16 +129,39 @@ export function moveCircle(p: Point, dx: number, dy: number, r = PLAYER_RADIUS):
   return blocked(withY) ? next : withY;
 }
 
-/** The station you're close enough to use, if any (nearest wins). */
-export function stationAt(p: Point): Station | null {
+/** Facing weight: a station must be in front of you (within 90° of where you face). */
+const centre = (r: Rect): Point => ({ x: r.x + r.w / 2, y: r.y + r.h / 2 });
+
+/**
+ * The station you'd use: close enough to its use spot and in front of you.
+ * Nearest wins, nudged toward the one you're facing most squarely.
+ * Without a facing it's simply the nearest in range.
+ */
+export function stationAt(p: Point, facing?: Point): Station | null {
   let best: Station | null = null;
-  let bestD = USE_RANGE;
+  let bestScore = Infinity;
   for (const s of STATIONS) {
     const d = Math.hypot(p.x - s.spot.x, p.y - s.spot.y);
-    if (d < bestD) {
+    if (d >= USE_RANGE) continue;
+    let score = d;
+    if (facing) {
+      const c = centre(s.rect);
+      const len = Math.hypot(c.x - p.x, c.y - p.y) || 1;
+      const dot = ((c.x - p.x) * facing.x + (c.y - p.y) * facing.y) / len;
+      if (dot <= 0) continue;
+      score = d * (1.5 - dot);
+    }
+    if (score < bestScore) {
       best = s;
-      bestD = d;
+      bestScore = score;
     }
   }
   return best;
+}
+
+/** Unit vector from a point toward a station (tests teleport and face it, as walking up would). */
+export function facingToward(p: Point, st: Station): Point {
+  const c = centre(st.rect);
+  const len = Math.hypot(c.x - p.x, c.y - p.y) || 1;
+  return { x: (c.x - p.x) / len, y: (c.y - p.y) / len };
 }

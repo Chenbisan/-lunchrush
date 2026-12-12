@@ -452,6 +452,8 @@ const SOON: Partial<Record<StationId, string>> = {
   bag: "Bag and hold online orders here. Coming next (issue #9).",
   hot: "The flat-top grill for cheesesteaks. Coming next (issue #5).",
   backStock: "Chip boxes, RTD cases and cups for refills. Coming next (issue #10).",
+  chips: "Guests grab chips here. Restocking it from back stock is coming (issue #10).",
+  rtd: "Bottled drinks for guests. Restocking it from back stock is coming (issue #10).",
 };
 
 export function stationScreen(id: StationId, c: ScreenCtx): Child[] {

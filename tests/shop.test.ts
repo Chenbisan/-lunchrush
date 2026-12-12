@@ -1,13 +1,16 @@
 import { describe, expect, it } from "vitest";
 import { makeOrder, menuItem } from "../src/game/engine.ts";
 import { caliMikes } from "../src/game/restaurants/caliMikes.ts";
-import { CUSTOMER_SPOTS, PLAYER_START, moveCircle, station, stationAt, type StationId } from "../src/game/shop/layout.ts";
+import { CUSTOMER_SPOTS, PLAYER_START, STATIONS, moveCircle, station, facingToward, stationAt, type StationId } from "../src/game/shop/layout.ts";
 import * as S from "../src/game/shop/sim.ts";
 
 const r = caliMikes;
 
 /** Stand at a station (tests teleport; the game walks). */
-const goTo = (s: S.ShopState, id: StationId) => (s.player.pos = { ...station(id).spot });
+const goTo = (s: S.ShopState, id: StationId) => {
+  s.player.pos = { ...station(id).spot };
+  s.player.facing = facingToward(s.player.pos, station(id));
+};
 
 function until(s: S.ShopState, cond: () => boolean, max = 120) {
   for (let i = 0; i < max * 20 && !cond(); i++) S.tick(s, 0.05);
@@ -98,10 +101,25 @@ describe("walking", () => {
   });
 
   it("every station's spot is reachable floor and finds that station", () => {
-    for (const id of ["deli", "breadBoard", "slicer", "toppings", "wrap", "register", "pickup", "hot", "backStock", "breadRack", "bag"] as StationId[]) {
-      const spot = station(id).spot;
-      expect(moveCircle(spot, 0, 0)).toEqual(spot);
-      expect(stationAt(spot)?.id).toBe(id);
+    for (const st of STATIONS) {
+      const spot = st.spot;
+      expect(moveCircle(spot, 0, 0), st.id).toEqual(spot);
+      expect(stationAt(spot)?.id, st.id).toBe(st.id);
+      expect(stationAt(spot, facingToward(spot, st))?.id, st.id).toBe(st.id);
+    }
+  });
+
+  it("only targets a station you're facing", () => {
+    const spot = station("breadRack").spot;
+    expect(stationAt(spot, { x: 0, y: 1 })?.id).toBe("breadRack");
+    expect(stationAt(spot, { x: 0, y: -1 })).toBeNull();
+  });
+
+  it("the chip rack and drinks cooler are reachable from the dining room", () => {
+    for (const id of ["chips", "rtd"] as StationId[]) {
+      const st = station(id);
+      expect(moveCircle(st.spot, 0, 0)).toEqual(st.spot);
+      expect(stationAt(st.spot, facingToward(st.spot, st))?.id).toBe(id);
     }
   });
 });
