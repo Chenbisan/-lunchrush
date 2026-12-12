@@ -1,0 +1,12 @@
+{STYLE}
+
+TASK: paint ONE game prop sprite: {TITLE}.
+{DESCRIBE}
+
+SHAPE AND CAMERA (most important): Image 1 is a flat-colour layout mockup of this exact prop on a magenta background. Paint the prop over it with the same outline, proportions, size and position in the frame. In the mockup, each lighter rectangle is a TOP surface seen from above, and the darker band directly under it is the side that faces the camera. The camera is high, about 60 degrees down, looking from the bottom edge of the picture, so tops look large and camera-facing sides look short. Use the straight-on projection of classic 2D top-down RPG furniture: every horizontal edge perfectly horizontal, every vertical edge perfectly vertical, no diagonal edges, no isometric angle, no rotation, no vanishing points. Left and right side faces are never shown. Keep the mockup's ratio between top depth and side height exactly: the camera-facing side is short.
+FACING: {VIEW}
+
+STYLE: Image 2 shows the painting style only (brushwork, palette, warm outlines). Do not copy its objects, layout or angle.
+
+BACKGROUND: perfectly flat solid magenta (#FF00FF) everywhere outside the prop, edge to edge. No floor, no cast shadow, no wall, no gradient, no vignette, no border. Do not use magenta or hot pink anywhere on the prop itself. The background must never show through the prop: anything glass has an opaque light back panel or interior behind it.
+Only this one prop. No people, no other furniture, no food outside the prop, no text, no letters, no numbers, no labels, no logos.

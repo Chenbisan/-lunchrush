@@ -1,12 +1,13 @@
 // Free layout mockup for the layered painted art. Draws the real floor plan from
 // src/game/shop/layout.ts in the game's 3/4 camera as flat colour blocks.
 //   NODE_PATH=$(npm root -g) node tools/mockup-layers.ts
-// Writes docs/mockups/layers-labeled.png (for review), art/refs/layers-ref.png
+// Writes docs/mockups/layers-labeled.png (for review), docs/mockups/layers-preview.png
+// (painted layers that exist dropped into the room), art/refs/layers-ref.png
 // (same picture with no text: the generator's layout reference), one text-free
 // crop per painted layer in art/refs/layers/, and docs/mockups/layers-sheet.png
 // (all layers side by side with captions, for review).
 import { createRequire } from "node:module";
-import { mkdirSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { STATIONS, DECOR, WORLD, PLAYER_START, CUSTOMER_SPOTS, type Rect } from "../src/game/shop/layout.ts";
 
 /** Height factor: a 1-unit-tall object rises 0.5 units on screen (steep ~60° camera). */
@@ -55,10 +56,17 @@ add({ r: DECOR.tipJar, h: 50, top: "#e8f4fa", front: "#b7d4e2" });
 group = "pickup";
 add({ r: S.pickup.rect, h: 40, top: "#e9e2d6", front: "#bdb3a3", label: "Pick-up" });
 group = "fountain";
-add({
-  r: DECOR.fountain, h: 90, top: "#9aa7b4", front: "#6f7c89", label: "Fountain",
-  arrow: { dx: 70, dy: 0, text: "nozzles face the dining room" },
-});
+// Counter section, the dispenser on it (working face on its right edge), cups in front.
+{
+  const f = DECOR.fountain;
+  add({ r: f, h: 40, top: "#e9e2d6", front: "#bdb3a3" });
+  add({
+    r: { x: f.x + 8, y: f.y + 14, w: f.w - 26, h: 66 }, h: 100, top: "#9aa7b4", front: "#6f7c89", label: "Fountain", z: f.y + f.h + 1,
+    arrow: { dx: 70, dy: 0, text: "nozzles face the dining room" },
+  });
+  add({ r: { x: f.x + f.w - 18, y: f.y + 14, w: 12, h: 66 }, h: 40, top: "#5d666f", front: "#4a525a", z: f.y + f.h + 2 }); // drip tray
+  add({ r: { x: f.x + 14, y: f.y + 100, w: 26, h: 26 }, h: 70, top: "#f3ead8", front: "#d8ccb4", z: f.y + f.h + 3 }); // cup stack
+}
 
 // Back wall row (camera side; the bottom wall itself is cut away).
 for (const id of ["hot", "backStock", "bag"] as const) {
@@ -104,11 +112,27 @@ const people = [
   { x: CUSTOMER_SPOTS.register.x, y: CUSTOMER_SPOTS.register.y, body: "#e0a43c", head: "#3a2a20" },
 ];
 
-function page(labels: boolean): string {
+type Sprites = Record<string, { url: string; box: Rect; k: number }>;
+
+/** Painted layers that exist (art/layers/<group>.png), placed at their blocks' screen bounds. */
+function sprites(): Sprites {
+  const out: Sprites = {};
+  for (const g of new Set(blocks.map((b) => b.group))) {
+    const f = `art/layers/${g}.png`;
+    if (!g || !existsSync(f)) continue;
+    const bs = blocks.filter((b) => b.group === g);
+    out[g] = { url: "data:image/png;base64," + readFileSync(f).toString("base64"), box: bounds(bs), k: Math.max(...bs.map((b) => b.z ?? b.r.y + b.r.h)) };
+  }
+  return out;
+}
+
+function page(labels: boolean, art: Sprites = {}): string {
   return `<!doctype html><html><body style="margin:0;background:#222">
 <canvas id="c" width="${WORLD.w}" height="${WORLD.h}"></canvas>
-<script>
+<script>(async()=>{
 const K=${K}, W=${WORLD.w}, H=${WORLD.h}, TOP=${WORLD.top}, LABELS=${labels};
+const art=${JSON.stringify(art)};
+for(const a of Object.values(art)){a.img=new Image();a.img.src=a.url;await a.img.decode();}
 const blocks=${JSON.stringify(blocks)}, people=${JSON.stringify(people)};
 const floor=${JSON.stringify(DECOR.employeeFloor)}, door=${JSON.stringify(DECOR.entrance)};
 const c=document.getElementById('c').getContext('2d');
@@ -123,9 +147,10 @@ c.fillStyle='#d9a98f';c.fillRect(0,TOP,10,H-TOP);c.fillRect(W-12,TOP,12,H-TOP);
 c.fillStyle='#8fc6e0';c.fillRect(door.x-4,door.y,16,door.h);c.fillRect(W-12,380,12,300);
 c.setLineDash([10,8]);c.strokeStyle='#333';c.lineWidth=3;c.beginPath();c.moveTo(0,H-2);c.lineTo(W,H-2);c.stroke();c.setLineDash([]);
 // Painter's order: by front edge.
-const items=[...blocks.map(b=>({k:b.z??b.r.y+b.r.h,b})),...people.map(p=>({k:p.y,p}))].sort((a,b)=>a.k-b.k);
+const items=[...blocks.filter(b=>!art[b.group]).map(b=>({k:b.z??b.r.y+b.r.h,b})),...Object.values(art).map(a=>({k:a.k,a})),...people.map(p=>({k:p.y,p}))].sort((a,b)=>a.k-b.k);
 for(const it of items){
-  if(it.b){const {r,h,top,front,glass}=it.b, lift=h*K;
+  if(it.a){const a=it.a;c.drawImage(a.img,a.box.x,a.box.y,a.box.w,a.box.h);}
+  else if(it.b){const {r,h,top,front,glass}=it.b, lift=h*K;
     c.fillStyle=front;c.fillRect(r.x,r.y+r.h-lift,r.w,lift);
     c.fillStyle=top;c.fillRect(r.x,r.y-lift,r.w,r.h);
     c.strokeStyle=glass?'rgba(60,110,140,.6)':'rgba(40,30,20,.55)';c.lineWidth=2;
@@ -157,6 +182,7 @@ if(LABELS){
   tag('Bottom wall cut away (camera side)',1400,H-20);
   tag('Entrance',door.x-50,door.y+door.h/2);
 }
+document.title="done";})();
 </script></body></html>`;
 }
 
@@ -240,8 +266,12 @@ const { chromium } = createRequire(import.meta.url)("playwright");
 const browser = await chromium.launch();
 const pg = await browser.newPage({ viewport: { width: WORLD.w, height: WORLD.h }, deviceScaleFactor: 1 });
 mkdirSync("art/refs", { recursive: true });
-for (const [labels, out] of [[true, "docs/mockups/layers-labeled.png"], [false, "art/refs/layers-ref.png"]] as const) {
-  await pg.setContent(page(labels));
+const art = sprites();
+const pages = [[true, "docs/mockups/layers-labeled.png", {}], [false, "art/refs/layers-ref.png", {}]] as [boolean, string, Sprites][];
+if (Object.keys(art).length) pages.push([false, "docs/mockups/layers-preview.png", art]);
+for (const [labels, out, withArt] of pages) {
+  await pg.setContent(page(labels, withArt));
+  await pg.waitForFunction(() => document.title === "done");
   await pg.locator("#c").screenshot({ path: out });
   console.log("wrote", out);
 }
