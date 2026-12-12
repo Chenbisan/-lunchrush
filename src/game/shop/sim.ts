@@ -64,7 +64,7 @@ export interface Customer {
 
 export interface ShopEvent {
   t: number;
-  kind: "good" | "bad" | "info";
+  kind: "good" | "bad" | "warn" | "info";
   text: string;
 }
 
@@ -84,9 +84,11 @@ export interface ShopState {
   breadTrays: string[];
   /** Loaves and leftovers sitting on the bread board. */
   board: Piece[];
+  /** Logs out of the deli case (in hands, on the rack or the carriage): when each came out, and whether you've been warned. */
+  logsOut: Record<string, { since: number; warned: boolean; spoiled: boolean }>;
   stars: number;
   cash: { sales: number; tips: number };
-  stats: { served: number; perfect: number; wrong: number; refused: number; walkouts: number; wasted: number };
+  stats: { served: number; perfect: number; wrong: number; refused: number; walkouts: number; wasted: number; spoiled: number };
   events: ShopEvent[];
   over: "closed" | "sent-home" | null;
   nextId: number;
@@ -121,6 +123,12 @@ export const TUNING = {
   cutInches: { mini: 3.75, regular: 7.5, giant: 15 } as Record<Size, number>,
   /** Loaves and leftovers the bread board holds at once. */
   boardPieces: 3,
+  /**
+   * A log out of the deli case longer than this spoils and goes in the bin. The shift squeezes three hours into
+   * seven minutes, so 60 s here is about 25 minutes on the shop clock. You're warned at logWarnSec.
+   */
+  logSpoilSec: 60,
+  logWarnSec: 40,
   /** Slices the slicer tray holds before you must lay them on bread. */
   trayMax: 8,
 };
@@ -150,6 +158,7 @@ export function newShop(r: Restaurant, seed = Date.now() >>> 0): ShopState {
     rng,
     breadTrays,
     board: [],
+    logsOut: {},
     arrivals,
     player: { pos: { ...PLAYER_START }, facing: { x: 0, y: -1 }, held: null },
     customers: [],
@@ -159,7 +168,7 @@ export function newShop(r: Restaurant, seed = Date.now() >>> 0): ShopState {
     slicer: { rack: [null, null, null], loaded: null, tray: [] },
     stars: r.shift.startStars,
     cash: { sales: 0, tips: 0 },
-    stats: { served: 0, perfect: 0, wrong: 0, refused: 0, walkouts: 0, wasted: 0 },
+    stats: { served: 0, perfect: 0, wrong: 0, refused: 0, walkouts: 0, wasted: 0, spoiled: 0 },
     events: [],
     over: null,
     nextId: 1,
@@ -279,6 +288,7 @@ export function tick(s: ShopState, dt: number, move: Point = { x: 0, y: 0 }) {
   }
 
   if (readyToOrder(s)?.id !== readyBefore) s.rev++; // the deli screen shows who can order
+  checkLogs(s);
 
   if (s.stars < s.r.shift.failStars) {
     s.over = "sent-home";
@@ -286,6 +296,30 @@ export function tick(s: ShopState, dt: number, move: Point = { x: 0, y: 0 }) {
   } else if (s.t >= TUNING.lengthSec && !s.arrivals.length && !s.customers.length) {
     s.over = "closed";
     s.rev++;
+  }
+}
+
+/** Seconds a log has been out of the deli case. */
+export const logOutFor = (s: ShopState, id: string) => (s.logsOut[id] ? s.t - s.logsOut[id].since : 0);
+export const isSpoiled = (s: ShopState, id: string | null) => !!id && !!s.logsOut[id]?.spoiled;
+
+/** Warn about logs sitting out; a log out too long spoils where it is and has to be carried to the trash. */
+function checkLogs(s: ShopState) {
+  for (const [id, out] of Object.entries(s.logsOut)) {
+    if (out.spoiled) continue;
+    const name = ingredient(s.r, id).name.toLowerCase();
+    const age = s.t - out.since;
+    if (age >= TUNING.logSpoilSec) {
+      out.spoiled = true;
+      s.stats.spoiled++;
+      addStars(s, -0.3);
+      say(s, "bad", `The ${name} sat out too long and spoiled. Throw it in the trash by the bag counter.`);
+      s.rev++;
+    } else if (age >= TUNING.logWarnSec && !out.warned) {
+      out.warned = true;
+      say(s, "warn", `The ${name} has been out a while. Get it back in the deli case before it spoils.`);
+      s.rev++;
+    }
   }
 }
 
@@ -339,7 +373,10 @@ export function grabLog(s: ShopState, id: string): Result {
   if (held(s)) return no("Your hands are full.");
   const kind = ingredient(s.r, id).kind;
   if (kind !== "meat" && kind !== "cheese") return no("That's not in the deli case.");
+  if (s.logsOut[id]?.spoiled) return no(`Throw out the spoiled ${ingredient(s.r, id).name.toLowerCase()} first.`);
+  if (s.logsOut[id]) return no(`The ${ingredient(s.r, id).name.toLowerCase()} log is already out. Bring it back first.`);
   s.player.held = { kind: "log", ingredient: id };
+  s.logsOut[id] = { since: s.t, warned: false, spoiled: false };
   s.rev++;
   return ok;
 }
@@ -347,7 +384,9 @@ export function grabLog(s: ShopState, id: string): Result {
 export function returnLog(s: ShopState): Result {
   const h = held(s);
   if (h?.kind !== "log") return no("You're not holding a log.");
+  if (isSpoiled(s, h.ingredient)) return no("That's spoiled. It goes in the trash, not back in the case.");
   if (!at(s, "deli")) return no("Logs go back in the deli case.");
+  delete s.logsOut[h.ingredient];
   s.player.held = null;
   s.rev++;
   return ok;
@@ -467,6 +506,7 @@ export function loadLog(s: ShopState, i: number): Result {
   if (!at(s, "slicer")) return no("Walk over to the slicer.");
   const log = s.slicer.rack[i];
   if (!log) return no("No log in that spot.");
+  if (isSpoiled(s, log)) return no("That's spoiled. Take it to the trash.");
   s.slicer.rack[i] = s.slicer.loaded;
   s.slicer.loaded = log;
   s.rev++;
@@ -485,6 +525,18 @@ export function unrackLog(s: ShopState, i: number): Result {
   return ok;
 }
 
+/** Take the log off the carriage into your hands. */
+export function unloadLog(s: ShopState): Result {
+  if (!at(s, "slicer")) return no("Walk over to the slicer.");
+  if (held(s)) return no("Your hands are full.");
+  const log = s.slicer.loaded;
+  if (!log) return no("Nothing on the carriage.");
+  s.slicer.loaded = null;
+  s.player.held = { kind: "log", ingredient: log };
+  s.rev++;
+  return ok;
+}
+
 /**
  * One full stroke of the carriage: pushed forward past the blade (taking `seconds`) and pulled back.
  * The slice peels off the left of the blade onto the paper; a push faster than minStrokeSec tears it.
@@ -493,6 +545,7 @@ export function sliceStroke(s: ShopState, seconds: number): Result & { torn?: bo
   if (!at(s, "slicer")) return no("Walk over to the slicer.");
   const log = s.slicer.loaded;
   if (!log) return no("Load a log onto the carriage first.");
+  if (isSpoiled(s, log)) return no("That log has spoiled. Take it off and throw it out.");
   if (s.slicer.tray.length >= TUNING.trayMax) return no("The paper's full. Lay those slices on the bread first.");
   if (seconds < TUNING.minStrokeSec) {
     s.stats.wasted++;
@@ -677,10 +730,18 @@ export function ringUp(s: ShopState): Result & { mistakes?: string[]; tip?: numb
 }
 
 /** Throw away whatever you're holding (a ruined sub, a loaf). Logs go back in the case instead. */
+/** Throw what you're holding in the trash (by the bag counter): spoiled logs, ruined subs, a loaf you don't need. */
 export function trash(s: ShopState): Result {
+  if (!at(s, "trash")) return no("The trash is on the counter next to the bag counter.");
   const h = held(s);
   if (!h) return no("Nothing to throw away.");
-  if (h.kind === "log") return no("Put logs back in the deli case.");
+  if (h.kind === "log") {
+    if (!isSpoiled(s, h.ingredient)) return no("That's still good. Put it back in the deli case.");
+    delete s.logsOut[h.ingredient];
+    s.player.held = null;
+    s.rev++;
+    return ok;
+  }
   if (h.kind === "sub") {
     const sub = s.subs[h.subId];
     const t = s.tickets.find((x) => x.id === sub.orderId);
@@ -700,7 +761,7 @@ export function heldText(s: ShopState): string {
   const h = held(s);
   if (!h) return "empty hands";
   if (h.kind === "loaf") return "a loaf"; // you know bread by its look, not a label
-  if (h.kind === "log") return `${ingredient(s.r, h.ingredient).name.toLowerCase()} log`;
+  if (h.kind === "log") return `${isSpoiled(s, h.ingredient) ? "spoiled " : ""}${ingredient(s.r, h.ingredient).name.toLowerCase()} log`;
   const sub = s.subs[h.subId];
   const t = s.tickets.find((x) => x.id === sub.orderId);
   const who = t ? customerOf(s, t).name : "nobody";

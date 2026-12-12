@@ -24,7 +24,8 @@ export type StationId =
   | "hot"
   | "backStock"
   | "breadRack"
-  | "bag";
+  | "bag"
+  | "trash";
 
 export interface Station {
   id: StationId;
@@ -51,6 +52,7 @@ export const STATIONS: Station[] = [
   { id: "backStock", label: "Back stock", rect: { x: 320, y: 820, w: 250, h: 80 }, spot: { x: 445, y: 772 }, color: "#e6dccb" },
   { id: "breadRack", label: "Bread rack", rect: { x: 590, y: 820, w: 230, h: 80 }, spot: { x: 705, y: 772 }, color: "#d9a35f" },
   { id: "bag", label: "Bag counter", rect: { x: 840, y: 820, w: 220, h: 80 }, spot: { x: 950, y: 772 }, color: "#f3ead8" },
+  { id: "trash", label: "Trash", rect: { x: 1076, y: 828, w: 62, h: 72 }, spot: { x: 1107, y: 772 }, color: "#a3acb6" },
 ];
 
 export const station = (id: StationId) => STATIONS.find((s) => s.id === id)!;

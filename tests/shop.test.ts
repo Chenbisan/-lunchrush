@@ -267,6 +267,57 @@ describe("a walk-in order", () => {
     }
   });
 
+  it("deli has to go back in the case: one log of each out at a time", () => {
+    const s = S.newShop(r, 7);
+    goTo(s, "deli");
+    expect(S.grabLog(s, "turkey").ok).toBe(true);
+    expect(s.logsOut.turkey).toBeDefined();
+    goTo(s, "slicer");
+    S.rackLog(s, 0);
+    goTo(s, "deli");
+    expect(S.grabLog(s, "turkey").ok).toBe(false); // it's sitting on the rack
+    goTo(s, "slicer");
+    S.unrackLog(s, 0);
+    goTo(s, "deli");
+    expect(S.returnLog(s).ok).toBe(true);
+    expect(s.logsOut).toEqual({});
+  });
+
+  it("deli left out spoils, can't be used or put back, and has to go in the trash", () => {
+    const s = S.newShop(r, 8);
+    goTo(s, "deli");
+    S.grabLog(s, "ham");
+    goTo(s, "slicer");
+    S.rackLog(s, 0);
+    S.loadLog(s, 0);
+    const stars = s.stars;
+    for (let i = 0; i < (S.TUNING.logWarnSec + 1) * 20; i++) S.tick(s, 0.05);
+    expect(s.events.some((e) => e.kind === "warn" && e.text.includes("ham"))).toBe(true);
+    for (let i = 0; i < (S.TUNING.logSpoilSec - S.TUNING.logWarnSec) * 20; i++) S.tick(s, 0.05);
+    expect(S.isSpoiled(s, "ham")).toBe(true);
+    expect(s.stats.spoiled).toBe(1);
+    expect(s.stars).toBeLessThan(stars);
+    expect(S.sliceStroke(s, 0.6).ok).toBe(false);
+    expect(S.unloadLog(s).ok).toBe(true);
+    expect(S.heldText(s)).toBe("spoiled ham log");
+    goTo(s, "deli");
+    expect(S.returnLog(s).ok).toBe(false); // not back in the case
+    expect(S.trash(s).ok).toBe(false); // the trash is by the bag counter
+    goTo(s, "trash");
+    expect(S.trash(s).ok).toBe(true);
+    expect(s.logsOut).toEqual({});
+    goTo(s, "deli");
+    expect(S.grabLog(s, "ham").ok).toBe(true); // a fresh one
+  });
+
+  it("good deli doesn't go in the trash", () => {
+    const s = S.newShop(r, 9);
+    goTo(s, "deli");
+    S.grabLog(s, "swiss");
+    goTo(s, "trash");
+    expect(S.trash(s).ok).toBe(false);
+  });
+
   it("customers who wait too long walk out and cost stars", () => {
     const s = openWithCustomer();
     until(s, () => s.stats.walkouts > 0, 200);

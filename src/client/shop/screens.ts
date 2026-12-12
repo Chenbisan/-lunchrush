@@ -72,8 +72,12 @@ function deli(c: ScreenCtx): Child[] {
       ? btn(`Take ${front.name}'s order`, () => c.act(() => S.takeOrder(s)), "btn primary big")
       : h("p", {}, coming ? `${coming.name} is walking up to the case…` : "Nobody waiting to order."),
     h("h4", {}, "Logs"),
-    h("div", { class: "ings" }, logs.map((l) => tapButton({ class: "ing", style: `--c:${l.color}` }, () => c.act(() => S.grabLog(s, l.id)), h("span", { class: "dot" }), l.name))),
-    holdingLog ? btn("Put the log back", () => c.act(() => S.returnLog(s))) : null,
+    h("div", { class: "ings" }, logs.map((l) => {
+      const out = s.logsOut[l.id];
+      return tapButton({ class: `ing${out ? " out" : ""}`, style: `--c:${l.color}` }, () => c.act(() => S.grabLog(s, l.id)), h("span", { class: "dot" }), l.name, out ? h("small", {}, out.spoiled ? " spoiled" : " out") : null);
+    })),
+    holdingLog ? btn("Put the log back in the case", () => c.act(() => S.returnLog(s))) : null,
+    h("p", { class: "muted small" }, `Logs left out of the case for ${S.TUNING.logSpoilSec}s spoil and have to go in the trash.`),
   ];
 }
 
@@ -212,8 +216,8 @@ function bench(c: ScreenCtx): Child[] {
     log
       ? h(
           "div",
-          { class: "rack-slot", style: `--c:${ingredient(s.r, log).color}` },
-          h("b", {}, ingredient(s.r, log).name),
+          { class: `rack-slot${S.isSpoiled(s, log) ? " spoiled" : ""}`, style: `--c:${ingredient(s.r, log).color}` },
+          h("b", {}, ingredient(s.r, log).name, S.isSpoiled(s, log) ? " (spoiled)" : ""),
           h("div", { class: "row" }, btn("Load", () => c.act(() => S.loadLog(s, i)), "btn tiny primary"), btn("Take", () => c.act(() => S.unrackLog(s, i)), "btn tiny")),
         )
       : holdingLog
@@ -225,7 +229,7 @@ function bench(c: ScreenCtx): Child[] {
   // Push the carriage forward (up) past the blade, pull it back (down): the slice falls off the left of the blade onto the paper.
   const paper = h("div", { class: "slice-paper" }, s.slicer.tray.map((_, i) => trayChip(c, i)));
   const blade = h("div", { class: "blade" });
-  const carriage = h("div", { class: "carriage", style: loaded ? `--c:${ingredient(s.r, loaded).color}` : "" }, h("span", { class: "handle" }), loaded ? ingredient(s.r, loaded).name : "no log");
+  const carriage = h("div", { class: `carriage${S.isSpoiled(s, loaded) ? " spoiled" : ""}`, style: loaded ? `--c:${ingredient(s.r, loaded).color}` : "" }, h("span", { class: "handle" }), loaded ? `${ingredient(s.r, loaded).name}${S.isSpoiled(s, loaded) ? " (spoiled)" : ""}` : "no log");
   const track = h("div", { class: "carriage-track" }, carriage);
   const machine = h("div", { class: "slicer-machine" }, paper, blade, track);
   let dragging = false;
@@ -274,6 +278,7 @@ function bench(c: ScreenCtx): Child[] {
     h("div", { class: "rack" }, rack),
     h("h4", {}, "Push the carriage forward past the blade and pull it back. Each full stroke drops a slice on the paper. Push too hard and it tears."),
     machine,
+    loaded ? btn("Take the log off the carriage", () => c.act(() => S.unloadLog(s)), "btn tiny") : null,
     h("div", { class: "row" }, h("span", { class: "muted small" }, `On the paper: ${s.slicer.tray.length}/${S.TUNING.trayMax}. Drag each slice onto the bread.`), s.slicer.tray.length ? btn("Scrape it into the bin", () => c.act(() => S.clearTray(s)), "btn tiny ghost") : null),
   ];
 
@@ -380,6 +385,20 @@ function register(c: ScreenCtx): Child[] {
   ];
 }
 
+// ---- trash (counter next to the bag counter) ----
+function trashCan(c: ScreenCtx): Child[] {
+  const { s } = c;
+  const held = s.player.held;
+  return [
+    h("p", { class: "muted" }, "Spoiled meat and cheese, ruined subs and spare bread go in here."),
+    !held
+      ? h("p", {}, "Your hands are empty.")
+      : held.kind === "log" && !S.isSpoiled(s, held.ingredient)
+        ? h("p", {}, `That ${S.heldText(s)} is still good. Put it back in the deli case.`)
+        : btn(`Throw out the ${S.heldText(s)}`, () => c.act(() => S.trash(s)), "btn primary big"),
+  ];
+}
+
 const SOON: Partial<Record<StationId, string>> = {
   pickup: "Online orders are handed over here. Coming next (issue #9).",
   bag: "Bag and hold online orders here. Coming next (issue #9).",
@@ -402,6 +421,8 @@ export function stationScreen(id: StationId, c: ScreenCtx): Child[] {
       return wrap(c);
     case "register":
       return register(c);
+    case "trash":
+      return trashCan(c);
     default:
       return [h("p", {}, SOON[id] ?? "Nothing to do here yet.")];
   }

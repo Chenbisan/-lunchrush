@@ -1,7 +1,7 @@
 // Grey-box renderer for the shop floor. Plain shapes and labels until the art pass.
 import { ingredient } from "../../game/engine.ts";
 import { DECOR, PLAYER_RADIUS, STATIONS, WORLD, stationAt, type Rect } from "../../game/shop/layout.ts";
-import { SLOTS, ticketOf, type ShopState } from "../../game/shop/sim.ts";
+import { SLOTS, isSpoiled, ticketOf, type ShopState } from "../../game/shop/sim.ts";
 
 const INK = "#22303f";
 
@@ -227,7 +227,7 @@ export function drawShop(ctx: CanvasRenderingContext2D, s: ShopState, key = "F")
   const fy = p.y + s.player.facing.y * 22;
   const h = s.player.held;
   if (h) {
-    const color = h.kind === "loaf" ? ingredient(s.r, h.bread).color : h.kind === "log" ? ingredient(s.r, h.ingredient).color : "#fffdf6";
+    const color = h.kind === "loaf" ? ingredient(s.r, h.bread).color : h.kind === "log" ? (isSpoiled(s, h.ingredient) ? "#9fae6a" : ingredient(s.r, h.ingredient).color) : "#fffdf6";
     box(ctx, { x: fx - 16, y: fy - 7, w: 32, h: 14 }, color, INK, 2, 6);
   } else if (!back) {
     ctx.beginPath();

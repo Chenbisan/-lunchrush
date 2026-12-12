@@ -122,7 +122,7 @@ export function runShop(app: HTMLElement, r: Restaurant, onDone: (s: ShopState) 
       h("span", { class: "hands" }, `Hands: ${S.heldText(s)}`),
       h("span", { class: "spacer" }),
       h("span", { class: "muted-light small" }, `${actionKey.label()}: station · WASD: walk`),
-      ...(s.player.held ? [tapButton({ class: "btn small ghost" }, () => act(() => S.trash(s)), "Trash it")] : []),
+      h("span", { class: "logs-out" }),
       tapButton({ class: "btn small ghost" }, () => setPaused(true), "Pause"),
     );
     tickets.replaceChildren(
@@ -171,6 +171,17 @@ export function runShop(app: HTMLElement, r: Restaurant, onDone: (s: ShopState) 
     }
     const clockEl = hud.querySelector(".clock");
     if (clockEl) clockEl.textContent = S.clock(s);
+    // Logs out of the deli case, with how long they've been out: they spoil if left too long.
+    const outEl = hud.querySelector<HTMLElement>(".logs-out");
+    if (outEl) {
+      const out = Object.entries(s.logsOut);
+      outEl.hidden = !out.length;
+      outEl.textContent = out.length
+        ? `Out of the case: ${out.map(([id, o]) => `${ingredient(s.r, id).name} ${o.spoiled ? "SPOILED" : `${Math.floor(s.t - o.since)}s`}`).join(" · ")}`
+        : "";
+      outEl.classList.toggle("warn", out.some(([, o]) => !o.spoiled && s.t - o.since >= S.TUNING.logWarnSec));
+      outEl.classList.toggle("bad", out.some(([, o]) => o.spoiled));
+    }
   }
 
   // ---- canvas sizing ----
@@ -293,6 +304,7 @@ export function renderShopResults(app: HTMLElement, s: ShopState, again: () => v
           row("Accepted with slips", String(s.stats.wrong)),
           row("Walkouts", String(s.stats.walkouts)),
           row("Wasted (torn slices, tossed food)", String(s.stats.wasted)),
+          row("Deli spoiled (left out of the case)", String(s.stats.spoiled)),
           row("Sales", money(s.cash.sales)),
           row("Tip jar", money(s.cash.tips)),
         ),
