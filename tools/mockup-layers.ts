@@ -1,8 +1,10 @@
 // Free layout mockup for the layered painted art. Draws the real floor plan from
 // src/game/shop/layout.ts in the game's 3/4 camera as flat colour blocks.
 //   NODE_PATH=$(npm root -g) node tools/mockup-layers.ts
-// Writes docs/mockups/layers-labeled.png (for review) and art/refs/layers-ref.png
-// (same picture with no text, used as the image generator's layout reference).
+// Writes docs/mockups/layers-labeled.png (for review), art/refs/layers-ref.png
+// (same picture with no text: the generator's layout reference), one text-free
+// crop per painted layer in art/refs/layers/, and docs/mockups/layers-sheet.png
+// (all layers side by side with captions, for review).
 import { createRequire } from "node:module";
 import { mkdirSync } from "node:fs";
 import { STATIONS, DECOR, WORLD, PLAYER_START, CUSTOMER_SPOTS, type Rect } from "../src/game/shop/layout.ts";
@@ -20,49 +22,74 @@ interface Block {
   arrow?: { dx: number; dy: number; text: string };
   /** Sort key override (default: front edge). */
   z?: number;
+  /** Which painted layer (one generated image) this block belongs to. */
+  group?: string;
+  /** Inside a layer: a part the game outlines when Yina faces it. */
+  zone?: boolean;
 }
 
 const S = Object.fromEntries(STATIONS.map((s) => [s.id, s]));
 const blocks: Block[] = [];
+let group = "";
+const add = (b: Block) => blocks.push({ ...b, group });
 const counter = (r: Rect, top: string, label?: string, h = 40) =>
-  blocks.push({ r, h, top, front: shade(top), label });
+  add({ r, h, top, front: shade(top), label });
 
-// The line: one counter body, station tops painted on it.
-blocks.push({ r: { x: 10, y: 420, w: 120, h: 100 }, h: 40, top: "#cfc6b8", front: "#a99f90", label: "Flap (lifts)" });
-blocks.push({ r: S.deli.rect, h: 70, top: "#dce9f2", front: "#9fb6c6", label: "Deli case (glass, faces guests)", glass: true });
+// The flap sits at the left end of the deli case and is painted with it.
+group = "deli";
+add({ r: { x: 10, y: 420, w: 120, h: 100 }, h: 40, top: "#cfc6b8", front: "#a99f90", label: "Flap (lifts)" });
+group = "deli";
+add({ r: S.deli.rect, h: 70, top: "#dce9f2", front: "#9fb6c6", label: "Deli case (glass, faces guests)", glass: true });
+group = "line";
 // Counter body is drawn before the station tops that sit on it.
-blocks.push({ r: { x: 386, y: 420, w: 844, h: 100 }, h: 38, top: "#efe9de", front: "#bdb3a3", z: 419 });
-for (const id of ["breadBoard", "slicer", "toppings", "wrap", "register"] as const) counter(S[id].rect, S[id].color, S[id].label);
+add({ r: { x: 386, y: 420, w: 844, h: 100 }, h: 38, top: "#efe9de", front: "#bdb3a3", z: 419 });
+for (const id of ["breadBoard", "slicer", "toppings", "wrap", "register"] as const) add({ r: S[id].rect, h: 40, top: S[id].color, front: shade(S[id].color), label: S[id].label, zone: true });
 // Sneeze guard along the guest side.
-blocks.push({ r: { x: 386, y: 420, w: 844, h: 8 }, h: 78, top: "rgba(190,225,240,.55)", front: "rgba(150,200,225,.45)", glass: true });
-blocks.push({ r: DECOR.chipRack, h: 56, top: "#f0b44c", front: "#c98a2a", label: "Chip rack (guest side, in front of toppings)" });
-blocks.push({ r: DECOR.tipJar, h: 50, top: "#e8f4fa", front: "#b7d4e2" });
+add({ r: { x: 386, y: 420, w: 844, h: 8 }, h: 78, top: "rgba(190,225,240,.55)", front: "rgba(150,200,225,.45)", glass: true });
+group = "chips";
+add({ r: DECOR.chipRack, h: 56, top: "#f0b44c", front: "#c98a2a", label: "Chip rack (guest side, in front of toppings)" });
+group = "line";
+add({ r: DECOR.tipJar, h: 50, top: "#e8f4fa", front: "#b7d4e2" });
 
 // Pick-up leg and fountain.
-blocks.push({ r: S.pickup.rect, h: 40, top: "#e9e2d6", front: "#bdb3a3", label: "Pick-up" });
-blocks.push({
+group = "pickup";
+add({ r: S.pickup.rect, h: 40, top: "#e9e2d6", front: "#bdb3a3", label: "Pick-up" });
+group = "fountain";
+add({
   r: DECOR.fountain, h: 90, top: "#9aa7b4", front: "#6f7c89", label: "Fountain",
   arrow: { dx: 70, dy: 0, text: "nozzles face the dining room" },
 });
 
 // Back wall row (camera side; the bottom wall itself is cut away).
-for (const id of ["hot", "backStock", "bag"] as const) counter(S[id].rect, S[id].color, S[id].label);
-blocks.push({ r: S.breadRack.rect, h: 120, top: "#d9a35f", front: "#a8763a", label: "Bread rack (tall, pans of loaves)" });
-blocks.push({ r: S.trash.rect, h: 44, top: "#5d666f", front: "#7d8790", label: "Trash (set in the counter, by the bags)" });
-blocks.push({ r: { x: 1060, y: 820, w: 16, h: 80 }, h: 40, top: "#f3ead8", front: shade("#f3ead8") });
-blocks.push({ r: { x: 1138, y: 820, w: 92, h: 80 }, h: 40, top: "#e6dccb", front: shade("#e6dccb") });
+for (const id of ["hot", "backStock", "bag"] as const) {
+  group = id;
+  counter(S[id].rect, S[id].color, S[id].label);
+}
+group = "breadRack";
+add({ r: S.breadRack.rect, h: 120, top: "#d9a35f", front: "#a8763a", label: "Bread rack (tall, pans of loaves)" });
+group = "trash";
+add({ r: S.trash.rect, h: 44, top: "#5d666f", front: "#7d8790", label: "Trash (set in the counter, by the bags)" });
+group = "bag";
+add({ r: { x: 1060, y: 820, w: 16, h: 80 }, h: 40, top: "#f3ead8", front: shade("#f3ead8") });
+group = "trash";
+add({ r: { x: 1138, y: 820, w: 92, h: 80 }, h: 40, top: "#e6dccb", front: shade("#e6dccb") });
 
 // Dining room.
-blocks.push({ r: DECOR.rtd, h: 130, top: "#bfe3f3", front: "#8fb9cc", label: "Drinks cooler", arrow: { dx: 0, dy: 60, text: "doors face guests" } });
-for (const t of DECOR.tables) {
-  blocks.push({ r: t, h: 34, top: "#c8955a", front: "#9a6c3a" });
+group = "rtd";
+add({ r: DECOR.rtd, h: 130, top: "#bfe3f3", front: "#8fb9cc", label: "Drinks cooler", arrow: { dx: 0, dy: 60, text: "doors face guests" } });
+for (const [i, t] of DECOR.tables.entries()) {
+  group = i === 0 ? "tableLong" : i === 1 ? "tableShort" : "";
+  add({ r: t, h: 34, top: "#c8955a", front: "#9a6c3a" });
   const tall = t.h > t.w;
-  const chairs: Rect[] = tall
+  const short = tall && t.h < 120;
+  const chairs: Rect[] = short
+    ? [ { x: t.x - 28, y: t.y + t.h / 2 - 13, w: 22, h: 26 }, { x: t.x + t.w + 6, y: t.y + t.h / 2 - 13, w: 22, h: 26 } ]
+    : tall
     ? [ { x: t.x - 28, y: t.y + 12, w: 22, h: 26 }, { x: t.x + t.w + 6, y: t.y + 12, w: 22, h: 26 },
         { x: t.x - 28, y: t.y + t.h - 38, w: 22, h: 26 }, { x: t.x + t.w + 6, y: t.y + t.h - 38, w: 22, h: 26 } ]
     : [ { x: t.x + 12, y: t.y - 30, w: 26, h: 22 }, { x: t.x + t.w - 38, y: t.y - 30, w: 26, h: 22 },
         { x: t.x + 12, y: t.y + t.h + 8, w: 26, h: 22 }, { x: t.x + t.w - 38, y: t.y + t.h + 8, w: 26, h: 22 } ];
-  for (const c of chairs) if (c.y > WORLD.top) blocks.push({ r: c, h: 24, top: "#8a5f36", front: "#6a4526" });
+  for (const c of chairs) if (c.y > WORLD.top) add({ r: c, h: 24, top: "#8a5f36", front: "#6a4526" });
 }
 
 function shade(hex: string): string {
@@ -133,6 +160,81 @@ if(LABELS){
 </script></body></html>`;
 }
 
+/** One generated image each. `glow`: the game outlines it when Yina faces it. */
+const LAYERS: { id: string; title: string; note: string; glow: boolean }[] = [
+  { id: "deli", title: "Deli case + flap", note: "Glass front faces guests; logs on shelves inside. Lift-up flap at its left end.", glow: true },
+  { id: "line", title: "Line counter", note: "Board, slicer, toppings, wrap, register, sneeze guard, tip jar. Each station section (dashed) glows on its own.", glow: true },
+  { id: "chips", title: "Chip rack", note: "Thin wire rack on the guest side, in front of the toppings.", glow: true },
+  { id: "pickup", title: "Pick-up counter", note: "Plain counter leg down the right side.", glow: true },
+  { id: "fountain", title: "Fountain", note: "Built into the end of the pick-up leg; nozzles face the dining room (right).", glow: false },
+  { id: "hot", title: "Hot station", note: "Flat-top grill against the back wall.", glow: true },
+  { id: "backStock", title: "Back stock", note: "Shelf with chip boxes, drink cases, cups.", glow: true },
+  { id: "breadRack", title: "Bread rack", note: "Tall rack of pans with loaves.", glow: true },
+  { id: "bag", title: "Bag counter", note: "Counter with bags and held online orders.", glow: true },
+  { id: "trash", title: "Trash", note: "Bin set into the counter right of the bag counter.", glow: true },
+  { id: "rtd", title: "Drinks cooler", note: "Glass doors face the guests (down).", glow: true },
+  { id: "tableLong", title: "Long table + 4 chairs", note: "Reused for the long tables.", glow: false },
+  { id: "tableShort", title: "Short table + 2 chairs", note: "Reused for the short tables.", glow: false },
+];
+
+/** Screen bounds of a set of blocks (tops are lifted by height). */
+function bounds(bs: Block[]): Rect {
+  const x0 = Math.min(...bs.map((b) => b.r.x)), x1 = Math.max(...bs.map((b) => b.r.x + b.r.w));
+  const y0 = Math.min(...bs.map((b) => b.r.y - b.h * K)), y1 = Math.max(...bs.map((b) => b.r.y + b.r.h));
+  return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+}
+
+/** Draws blocks, translated so `box` starts at (pad, pad). Shared by the crop and sheet pages. */
+const DRAW_JS = `function drawBlocks(c,bs,box,pad,zones){
+  c.save();c.translate(pad-box.x,pad-box.y);
+  bs=[...bs].sort((a,b)=>(a.z??a.r.y+a.r.h)-(b.z??b.r.y+b.r.h));
+  for(const b of bs){const {r,h,top,front,glass}=b, lift=h*${K};
+    c.fillStyle=front;c.fillRect(r.x,r.y+r.h-lift,r.w,lift);
+    c.fillStyle=top;c.fillRect(r.x,r.y-lift,r.w,r.h);
+    c.strokeStyle=glass?'rgba(60,110,140,.6)':'rgba(40,30,20,.55)';c.lineWidth=2;
+    c.strokeRect(r.x,r.y-lift,r.w,r.h);c.strokeRect(r.x,r.y+r.h-lift,r.w,lift);}
+  if(zones)for(const b of bs)if(b.zone){const r=b.r,lift=b.h*${K};c.setLineDash([8,6]);c.strokeStyle='#ff7a3d';c.lineWidth=3;c.strokeRect(r.x-3,r.y-lift-3,r.w+6,r.h+lift+6);c.setLineDash([]);}
+  c.restore();}`;
+
+function cropPage(id: string): { html: string; w: number; h: number } {
+  const bs = blocks.filter((b) => b.group === id);
+  const box = bounds(bs), pad = 16;
+  const w = Math.ceil(box.w + pad * 2), h = Math.ceil(box.h + pad * 2);
+  return {
+    w, h,
+    html: `<!doctype html><body style="margin:0;background:transparent"><canvas id="c" width="${w}" height="${h}"></canvas>
+<script>${DRAW_JS};drawBlocks(document.getElementById('c').getContext('2d'),${JSON.stringify(bs)},${JSON.stringify(box)},${pad},false)</script>`,
+  };
+}
+
+function sheetPage(): string {
+  const figs = LAYERS.map((l) => {
+    const bs = blocks.filter((b) => b.group === l.id);
+    const box = bounds(bs), pad = 14;
+    const scale = Math.min(1, 560 / (box.w + pad * 2));
+    return { ...l, bs, box, pad, scale, w: Math.ceil(box.w + pad * 2), h: Math.ceil(box.h + pad * 2) };
+  });
+  return `<!doctype html><html><head><style>
+body{margin:0;padding:24px;background:#f6f1e7;font:15px system-ui;color:#222;width:1552px}
+h1{margin:0 0 4px;font-size:24px} p.sub{margin:0 0 18px;color:#555}
+.grid{display:flex;flex-wrap:wrap;gap:16px}
+figure{margin:0;background:#fff;border:2px solid #333;border-radius:10px;padding:10px;width:356px;box-sizing:border-box}
+figure.wide{width:740px}
+.art{background:repeating-conic-gradient(#e9e9e9 0 25%,#fff 0 50%) 0 0/16px 16px;border-radius:6px;display:flex;align-items:center;justify-content:center;min-height:120px}
+canvas{max-width:100%;height:auto}
+figcaption b{display:block;margin-top:8px} .glow{color:#d4561c;font-weight:700}
+small{color:#555}
+</style></head><body>
+<h1>Painted layers: one image each</h1>
+<p class="sub">Exact size, position and facing come from the game's floor plan. <span class="glow">★ glows</span> = outlined in orange when Yina faces it, so you know what the action key opens. Plus one empty-room background (floor, walls, door, windows).</p>
+<div class="grid">${figs.map((f, i) => `<figure class="${f.w > 400 ? "wide" : ""}"><div class="art"><canvas id="f${i}" width="${f.w}" height="${f.h}"></canvas></div>
+<figcaption><b>${i + 1}. ${f.title} ${f.glow ? '<span class="glow">★ glows</span>' : ""}</b><small>${f.note} · ${Math.round(f.box.w)}×${Math.round(f.box.h)} px in game</small></figcaption></figure>`).join("")}</div>
+<script>${DRAW_JS};
+const figs=${JSON.stringify(figs.map(({ bs, box, pad }) => ({ bs, box, pad })))};
+figs.forEach((f,i)=>drawBlocks(document.getElementById('f'+i).getContext('2d'),f.bs,f.box,f.pad,true));
+</script></body></html>`;
+}
+
 // Playwright is preinstalled globally (not a project dependency): NODE_PATH=$(npm root -g)
 const { chromium } = createRequire(import.meta.url)("playwright");
 const browser = await chromium.launch();
@@ -143,4 +245,16 @@ for (const [labels, out] of [[true, "docs/mockups/layers-labeled.png"], [false, 
   await pg.locator("#c").screenshot({ path: out });
   console.log("wrote", out);
 }
+mkdirSync("art/refs/layers", { recursive: true });
+for (const l of LAYERS) {
+  const { html, w, h } = cropPage(l.id);
+  await pg.setViewportSize({ width: w, height: h });
+  await pg.setContent(html);
+  await pg.locator("#c").screenshot({ path: `art/refs/layers/${l.id}.png`, omitBackground: true });
+}
+console.log("wrote art/refs/layers/*.png");
+await pg.setViewportSize({ width: 1600, height: 900 });
+await pg.setContent(sheetPage());
+await pg.screenshot({ path: "docs/mockups/layers-sheet.png", fullPage: true });
+console.log("wrote docs/mockups/layers-sheet.png");
 await browser.close();
